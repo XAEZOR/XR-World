@@ -1,0 +1,62 @@
+import {
+  registerUser,
+  loginUser,
+  refreshAccessToken,
+  logoutUser,
+} from '../services/auth.service.js';
+import { env } from '../config/env.js';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  path: '/',
+};
+
+export const register = async (req, res) => {
+  try {
+    const { user, accessToken, refreshToken } = await registerUser(req.validated);
+    res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
+    res.status(201).json({ user, accessToken });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+export const login = async (req, res) => {
+  try {
+    const { user, accessToken, refreshToken } = await loginUser(req.validated);
+    res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
+    res.json({ user, accessToken });
+  } catch (err) {
+    res.status(401).json({ error: err.message });
+  }
+};
+
+export const refresh = async (req, res) => {
+  const token = req.cookies?.refreshToken;
+  if (!token) return res.status(401).json({ error: 'No refresh token' });
+
+  try {
+    const { accessToken, refreshToken } = await refreshAccessToken(token);
+    res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
+    res.json({ accessToken });
+  } catch (err) {
+    res.clearCookie('refreshToken');
+    res.status(401).json({ error: err.message });
+  }
+};
+
+export const logout = async (req, res) => {
+  const token = req.cookies?.refreshToken;
+  if (token && req.user) {
+    await logoutUser(req.user._id, token);
+  }
+  res.clearCookie('refreshToken');
+  res.json({ message: 'Logged out' });
+};
+
+export const getMe = async (req, res) => {
+  res.json({ user: req.user.toPublicJSON() });
+};

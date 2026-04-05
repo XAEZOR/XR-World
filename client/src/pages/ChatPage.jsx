@@ -1,0 +1,818 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Box, List, ListItem, ListItemButton, ListItemText, ListItemAvatar,
+  Avatar, Typography, TextField, IconButton, Badge, Chip, Tooltip,
+  Drawer, AppBar, Toolbar, Divider, CircularProgress, Button,
+  Menu, MenuItem,
+} from '@mui/material';
+import {
+  Send, Add, Lock, LockOpen, Logout, AdminPanelSettings,
+  KeyboardArrowDown, Menu as MenuIcon, Close, Settings,
+  FavoriteBorder, Favorite, ChatBubbleOutline, Image as ImageIcon
+} from '@mui/icons-material';
+import { motion, AnimatePresence } from 'framer-motion';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import toast from 'react-hot-toast';
+import { useAuthStore } from '../store/authStore';
+import { useChatStore } from '../store/chatStore';
+import { useSocket } from '../hooks/useSocket';
+import { roomApi, chatApi, userApi } from '../api/client';
+import { useNavigate } from 'react-router-dom';
+import UserContextMenu from '../components/UserContextMenu';
+import MegaProfileModal from '../components/MegaProfileModal';
+import PrivateInboxModal from '../components/PrivateInboxModal';
+
+dayjs.extend(relativeTime);
+
+// ─── Helper: rank badge ───────────────────────────────────────────────────────
+const RANK_LABELS = { 8: 'MOD', 9: 'SR MOD', 10: 'ADMIN', 11: 'OWNER' };
+const RANK_COLORS = { 8: '#60a5fa', 9: '#a78bfa', 10: '#f472b6', 11: '#fbbf24' };
+
+function RankBadge({ rank }) {
+  if (rank < 8) return null;
+  return (
+    <Chip
+      label={RANK_LABELS[rank] || `R${rank}`}
+      size="small"
+      sx={{
+        height: 16, fontSize: '0.6rem', fontWeight: 700,
+        color: RANK_COLORS[rank], borderColor: RANK_COLORS[rank],
+        mr: 0.5, px: 0.2,
+      }}
+      variant="outlined"
+    />
+  );
+}
+
+// ─── Online dot ────────────────────────────────────────────────────────────────
+function StatusDot({ status }) {
+  const cls = ['', 'online-dot', 'away-dot', 'busy-dot', 'offline-dot'][status] || 'offline-dot';
+  return <span className={cls} style={{ flexShrink: 0 }} />;
+}
+
+// ─── Typing indicator ──────────────────────────────────────────────────────────
+function TypingIndicator({ typingUsers }) {
+  const names = Object.values(typingUsers).map((u) => u.username);
+  if (!names.length) return null;
+  const text = names.length === 1
+    ? `${names[0]} is typing`
+    : names.length === 2
+    ? `${names[0]} and ${names[1]} are typing`
+    : 'Several people are typing';
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 0.5, height: 24 }}>
+      <Box sx={{ display: 'flex', gap: 0.4 }}>
+        {[0, 1, 2].map((i) => <span key={i} className="typing-dot" />)}
+      </Box>
+      <Typography variant="caption" color="text.secondary">{text}</Typography>
+    </Box>
+  );
+}
+
+function MessageItem({ msg, isOwn, onDelete, canDelete }) {
+  const [hover, setHover] = useState(false);
+  const [showReplies, setShowReplies] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const { user } = useAuthStore();
+  const { sendLike, sendReply } = useSocket();
+  const isSystem = msg.type === 'action__message';
+
+  const isLiked = msg.likes?.includes(user?._id);
+
+  if (isSystem) {
+    return (
+      <Box sx={{ textAlign: 'center', py: 0.3 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+          {msg.content}
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      className="chat-msg"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      sx={{
+        display: 'flex', gap: 1.5, px: 2, py: 1, borderRadius: 1,
+        background: isOwn ? 'rgba(99,102,241,0.04)' : 'transparent',
+        borderBottom: '1px solid rgba(255,255,255,0.02)',
+        position: 'relative',
+        flexDirection: 'column'
+      }}
+    >
+      <Box sx={{ display: 'flex', gap: 1.5 }}>
+        <Avatar
+          src={msg.userId?.avatar ? `/uploads/${msg.userId.avatar}` : undefined}
+          sx={{ width: 34, height: 34, mt: 0.25, flexShrink: 0, fontSize: 14, cursor: 'pointer' }}
+          onClick={(e) => msg.onAvatarClick && msg.onAvatarClick(e, msg.userId)}
+        >
+          {msg.userId?.username?.[0]?.toUpperCase()}
+        </Avatar>
+        <Box flex={1} minWidth={0}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.2 }}>
+            <RankBadge rank={msg.userId?.rank} />
+            <Typography
+              variant="body2"
+              fontWeight={600}
+              sx={{ color: RANK_COLORS[msg.userId?.rank] || msg.userId?.usernameColor || '#fafafa' }}
+            >
+              {msg.userId?.username}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+              {dayjs(msg.createdAt).format('HH:mm')}
+            </Typography>
+          </Box>
+          <Typography variant="body2" sx={{ wordBreak: 'break-word', lineHeight: 1.5, color: '#d4d4d8' }}>
+            {msg.content}
+          </Typography>
+          
+          {msg.hasFile && msg.fileId && (
+            <Box sx={{ mt: 1, borderRadius: 2, overflow: 'hidden', display: 'inline-block', maxWidth: '100%' }}>
+              <img src={`/uploads/${msg.fileId.fileName}`} alt="attachment" style={{ maxWidth: 300, maxHeight: 300, display: 'block', objectFit: 'contain', background: '#09090b' }} />
+            </Box>
+          )}
+
+          {/* Social Actions */}
+          <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
+            <Box 
+              onClick={() => {
+                useChatStore.getState().updateMessage(msg._id, { 
+                  likes: isLiked ? msg.likes.filter(id => id !== user?._id) : [...(msg.likes || []), user?._id] 
+                });
+                sendLike(msg.roomId, msg._id);
+              }} 
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: isLiked ? '#f43f5e' : '#a1a1aa', '&:hover': { color: '#f43f5e' } }}
+            >
+               {isLiked ? <Favorite sx={{ fontSize: 14 }} /> : <FavoriteBorder sx={{ fontSize: 14 }} />}
+               <Typography variant="caption" fontWeight={600}>{msg.likes?.length || 0}</Typography>
+            </Box>
+            <Box 
+              onClick={() => setShowReplies(!showReplies)} 
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: '#a1a1aa', '&:hover': { color: 'white' } }}
+            >
+               <ChatBubbleOutline sx={{ fontSize: 14 }} />
+               <Typography variant="caption" fontWeight={600}>{msg.replies?.length || 0}</Typography>
+            </Box>
+          </Box>
+
+          {/* Thread Replies */}
+          {showReplies && (
+            <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {msg.replies?.map((reply, i) => (
+                <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 2 }}>
+                  <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 24, height: 24 }}>
+                    {reply.author?.username?.[0]?.toUpperCase()}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="caption" fontWeight={700} color={RANK_COLORS[reply.author?.rank] || 'white'}>
+                      {reply.author?.username}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#d4d4d8', fontSize: '0.8rem', lineHeight: 1.3 }}>
+                      {reply.content}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+              <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
+                <TextField 
+                  fullWidth size="small" placeholder="Reply..." 
+                  value={replyText} onChange={e => setReplyText(e.target.value)}
+                  sx={{ '.MuiOutlinedInput-root': { background: '#27272a', fontSize: '0.8rem', height: 32 } }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && replyText.trim()) {
+                       sendReply(msg.roomId, msg._id, replyText.trim());
+                       setReplyText('');
+                    }
+                  }}
+                />
+              </Box>
+            </Box>
+          )}
+
+        </Box>
+        {hover && canDelete && (
+          <IconButton
+            size="small" onClick={() => onDelete(msg._id)}
+            sx={{ position: 'absolute', right: 8, top: 8, color: '#ef4444', opacity: 0.7, '&:hover': { opacity: 1 } }}
+          >
+            <Close sx={{ fontSize: 14 }} />
+          </IconButton>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+// ─── Message List ──────────────────────────────────────────────────────────────
+function MessageList({ roomId, onUserClick }) {
+  const { messages, hasMoreHistory, historyOldestCursor, isLoadingHistory } = useChatStore();
+  const { prependHistory } = useChatStore();
+  const { user } = useAuthStore();
+  const bottomRef = useRef(null);
+  const listRef = useRef(null);
+  const [autoScroll, setAutoScroll] = useState(true);
+
+  // Auto-scroll to bottom on new messages
+  useEffect(() => {
+    if (autoScroll && bottomRef.current) {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, autoScroll]);
+
+  // Detect if user scrolled up
+  const handleScroll = useCallback((e) => {
+    const el = e.currentTarget;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setAutoScroll(nearBottom);
+
+    // Load older messages when scrolled to top
+    if (el.scrollTop === 0 && hasMoreHistory && !isLoadingHistory) {
+      loadOlder();
+    }
+  }, [hasMoreHistory, isLoadingHistory]);
+
+  const loadOlder = async () => {
+    if (!hasMoreHistory || isLoadingHistory || !roomId || !historyOldestCursor) return;
+    useChatStore.setState({ isLoadingHistory: true });
+    try {
+      const list = listRef.current;
+      const prevHeight = list?.scrollHeight || 0;
+      const res = await chatApi.history(roomId, { limit: 30, before: historyOldestCursor });
+      const older = res.data.messages;
+      prependHistory(
+        older,
+        res.data.hasMore,
+        older[0]?.createdAt ?? null
+      );
+      // Maintain scroll position
+      requestAnimationFrame(() => {
+        if (list) list.scrollTop = list.scrollHeight - prevHeight;
+      });
+    } catch {
+      useChatStore.setState({ isLoadingHistory: false });
+    }
+  };
+
+  const handleDelete = async (messageId) => {
+    try {
+      await chatApi.delete(messageId);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Could not delete message');
+    }
+  };
+
+  const canDelete = (msg) => {
+    if (!user) return false;
+    if (user.rank >= 8) return true;
+    const isOwn = msg.userId?._id === user._id;
+    return isOwn && Date.now() - new Date(msg.createdAt).getTime() < 120000;
+  };
+
+  return (
+    <Box
+      ref={listRef}
+      onScroll={handleScroll}
+      sx={{
+        flex: 1,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 0.2,
+        py: 1,
+      }}
+    >
+      {isLoadingHistory && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+          <CircularProgress size={16} />
+        </Box>
+      )}
+      {hasMoreHistory && !isLoadingHistory && (
+        <Box sx={{ textAlign: 'center', py: 0.5 }}>
+          <Button size="small" onClick={loadOlder} sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
+            Load older messages
+          </Button>
+        </Box>
+      )}
+      <AnimatePresence initial={false}>
+        {messages.map((msg) => (
+          <motion.div
+            key={msg._id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <MessageItem
+              msg={{ ...msg, onAvatarClick: onUserClick }}
+              isOwn={msg.userId?._id === user?._id}
+              onDelete={handleDelete}
+              canDelete={canDelete(msg)}
+            />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      <div ref={bottomRef} />
+    </Box>
+  );
+}
+
+// ─── Message Input ──────────────────────────────────────────────────────────────
+function MessageInput({ roomId }) {
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const [sending, setSending] = useState(false);
+  const { sendMessage, sendTyping } = useSocket();
+  const typingRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const handleTyping = (e) => {
+    setText(e.target.value);
+    sendTyping(roomId, true);
+    clearTimeout(typingRef.current);
+    typingRef.current = setTimeout(() => sendTyping(roomId, false), 1500);
+  };
+
+  const clearWait = () => {
+    setText('');
+    setFile(null);
+    setSending(false);
+  }
+
+  const handleSend = async (e) => {
+    e?.preventDefault();
+    const content = text.trim();
+    if ((!content && !file) || sending) return;
+    setSending(true);
+    sendTyping(roomId, false);
+
+    if (file) {
+       try {
+         const fd = new FormData();
+         fd.append('image', file);
+         fd.append('roomId', roomId);
+         const res = await chatApi.uploadImage(fd); // We'll add this to chatApi
+         sendMessage(roomId, content, 'public__message', res.data.uploadId, true);
+         clearWait();
+       } catch (err) {
+         toast.error('Failed to post image');
+         setSending(false);
+       }
+    } else {
+       sendMessage(roomId, content, 'public__message');
+       clearWait();
+    }
+  };
+
+  return (
+    <Box
+      component="form"
+      onSubmit={handleSend}
+      sx={{
+        display: 'flex', flexDirection: 'column', gap: 1, px: 2, py: 1.5,
+        background: '#1c1c1f',
+        borderTop: '1px solid #27272a',
+      }}
+    >
+      {file && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, background: '#27272a', borderRadius: 1, alignSelf: 'flex-start' }}>
+          <ImageIcon sx={{ fontSize: 16, color: '#a1a1aa' }} />
+          <Typography variant="caption" color="white">{file.name}</Typography>
+          <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#ef4444' }}><Close sx={{ fontSize: 14 }}/></IconButton>
+        </Box>
+      )}
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <IconButton onClick={() => fileInputRef.current?.click()} sx={{ color: '#a1a1aa', '&:hover': { color: 'white' }, p: 1 }}>
+          <ImageIcon />
+        </IconButton>
+        <input type="file" ref={fileInputRef} hidden accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
+        <TextField
+          fullWidth
+          multiline maxRows={4}
+          value={text}
+          onChange={handleTyping}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+          }}
+          placeholder="Type a message... (Enter to send)"
+          variant="outlined"
+          size="small"
+          sx={{
+            '& .MuiOutlinedInput-root': {
+              borderRadius: 2,
+              background: '#27272a',
+              fontSize: '0.875rem',
+            },
+          }}
+        />
+        <IconButton
+          type="submit"
+          disabled={(!text.trim() && !file) || sending}
+          sx={{
+            background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+            color: '#fff',
+            borderRadius: 2,
+            width: 40, height: 40, alignSelf: 'flex-end',
+            '&:hover': { background: 'linear-gradient(135deg, #818cf8, #6366f1)' },
+            '&:disabled': { opacity: 0.4 },
+          }}
+        >
+          <Send sx={{ fontSize: 18 }} />
+        </IconButton>
+      </Box>
+    </Box>
+  );
+}
+
+// ─── Room List ──────────────────────────────────────────────────────────────────
+function RoomList({ onJoin }) {
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { currentRoom } = useChatStore();
+
+  useEffect(() => {
+    roomApi.list().then((r) => { setRooms(r.data.rooms); setLoading(false); });
+  }, []);
+
+  return (
+    <Box sx={{ flex: 1, overflowY: 'auto' }}>
+      <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 1 }}>
+          ROOMS
+        </Typography>
+      </Box>
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 3 }}>
+          <CircularProgress size={20} />
+        </Box>
+      ) : (
+        <List dense disablePadding>
+          {rooms.map((room) => (
+            <ListItemButton
+              key={room._id}
+              selected={currentRoom?._id === room._id}
+              onClick={() => onJoin(room)}
+              sx={{
+                mx: 1, borderRadius: 1.5, mb: 0.2,
+                '&.Mui-selected': { background: 'rgba(99,102,241,0.15)', '&:hover': { background: 'rgba(99,102,241,0.2)' } },
+                '&:hover': { background: 'rgba(255,255,255,0.04)' },
+              }}
+            >
+              <ListItemText
+                primary={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400}>
+                      # {room.name}
+                    </Typography>
+                    {room.hasPassword && <Lock sx={{ fontSize: 12, color: 'text.secondary' }} />}
+                  </Box>
+                }
+                secondary={room.description || undefined}
+                secondaryTypographyProps={{ noWrap: true, fontSize: '0.7rem' }}
+              />
+            </ListItemButton>
+          ))}
+        </List>
+      )}
+    </Box>
+  );
+}
+
+// ─── User List Panel ───────────────────────────────────────────────────────────
+function UserPanel({ onUserClick }) {
+  const { userList } = useChatStore();
+  const uniqueUsersMap = new Map();
+  userList.forEach(u => uniqueUsersMap.set(u.userId, u));
+  const uniqueUsers = Array.from(uniqueUsersMap.values());
+  const online = uniqueUsers.filter((u) => u.status !== 4);
+  const offline = uniqueUsers.filter((u) => u.status === 4);
+
+  return (
+    <Box sx={{ width: 200, borderLeft: '1px solid #27272a', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column' }}>
+      <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ px: 2, pt: 2, pb: 1, letterSpacing: 1 }}>
+        ONLINE — {online.length}
+      </Typography>
+      {online.map((u) => (
+        <Box key={u.socketId} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 0.5, cursor: 'pointer', '&:hover': { background: 'rgba(255,255,255,0.03)' } }}
+          onClick={(e) => onUserClick && onUserClick(e, u)}
+        >
+          <Box sx={{ position: 'relative' }}>
+            <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 28, height: 28, fontSize: 11 }}>
+              {u.username?.[0]?.toUpperCase()}
+            </Avatar>
+            <Box sx={{ position: 'absolute', bottom: -1, right: -1 }}>
+              <StatusDot status={u.status} />
+            </Box>
+          </Box>
+          <Box minWidth={0}>
+            <Typography
+              variant="caption"
+              noWrap
+              sx={{ display: 'block', fontWeight: 500, color: RANK_COLORS[u.rank] || 'text.primary' }}
+            >
+              {u.username}
+            </Typography>
+            <RankBadge rank={u.rank} />
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+// ─── Create Room Dialog ────────────────────────────────────────────────────────
+function CreateRoomDialog({ open, onClose, onCreated }) {
+  const [form, setForm] = useState({ name: '', description: '', password: '', access: '0' });
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await roomApi.create(form);
+      toast.success(`Room "${res.data.room.name}" created!`);
+      onCreated(res.data.room);
+      onClose();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to create room');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!open) return null;
+  return (
+    <Box
+      sx={{
+        position: 'fixed', inset: 0, zIndex: 1300, display: 'flex',
+        alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)',
+      }}
+      onClick={onClose}
+    >
+      <Box
+        onClick={(e) => e.stopPropagation()}
+        component="form"
+        onSubmit={handleSubmit}
+        sx={{
+          background: '#18181b', border: '1px solid #27272a', borderRadius: 2,
+          p: 3, width: '100%', maxWidth: 400,
+        }}
+      >
+        <Typography variant="h6" fontWeight={700} mb={2}>Create Room</Typography>
+        <TextField fullWidth label="Room Name" size="small" required sx={{ mb: 2 }}
+          value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <TextField fullWidth label="Description" size="small" sx={{ mb: 2 }}
+          value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        <TextField fullWidth label="Password (optional)" type="password" size="small" sx={{ mb: 2 }}
+          value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+          <Button fullWidth variant="outlined" onClick={onClose} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>
+            Cancel
+          </Button>
+          <Button type="submit" fullWidth variant="contained" disabled={loading}
+            sx={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}>
+            {loading ? <CircularProgress size={18} color="inherit" /> : 'Create'}
+          </Button>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+// ─── Main ChatPage ──────────────────────────────────────────────────────────────
+export default function ChatPage() {
+  const { user, logout } = useAuthStore();
+  const { currentRoom, typingUsers, clearRoom } = useChatStore();
+  const { joinRoom } = useSocket();
+  const navigate = useNavigate();
+  const [passwordPrompt, setPasswordPrompt] = useState(null);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [rooms, setRooms] = useState([]);
+  const [userMenuAnchor, setUserMenuAnchor] = useState(null);
+  
+  // Modals state
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTarget, setProfileTarget] = useState(null);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [inboxTarget, setInboxTarget] = useState(null);
+
+  // Avatar Context Popup State
+  const [contextAnchor, setContextAnchor] = useState(null);
+  const [contextUser, setContextUser] = useState(null);
+
+  const handleUserClick = useCallback((e, clickedUser) => {
+    setContextUser(clickedUser);
+    setContextAnchor(e.currentTarget);
+  }, []);
+
+  const handleJoinRoom = async (room, pass = '') => {
+    if (room.hasPassword && !pass) {
+      setPasswordPrompt(room);
+      return;
+    }
+    setJoining(true);
+    try {
+      await joinRoom(room._id, pass);
+      setPasswordPrompt(null);
+      setPasswordInput('');
+      toast.success(`Joined #${room.name}`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    clearRoom();
+    await logout();
+  };
+
+  return (
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#0f0f11' }}>
+      {/* ── Left Sidebar ──────────────────────────────────────────────────── */}
+      <Box sx={{
+        width: 220, flexShrink: 0,
+        background: '#111113', borderRight: '1px solid #27272a',
+        display: 'flex', flexDirection: 'column',
+      }}>
+        {/* App header */}
+        <Box sx={{
+          px: 2, py: 1.5,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          borderBottom: '1px solid #27272a',
+        }}>
+          <Typography fontWeight={800} sx={{
+            fontSize: '1rem',
+            background: 'linear-gradient(135deg, #6366f1, #818cf8)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+          }}>
+            AJzworld
+          </Typography>
+          <Tooltip title="Create Room">
+            <IconButton size="small" onClick={() => setCreateOpen(true)} sx={{ color: 'text.secondary' }}>
+              <Add sx={{ fontSize: 18 }} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        {/* Room list */}
+        <RoomList onJoin={handleJoinRoom} />
+
+        {/* User footer */}
+        <Box sx={{
+          px: 2, py: 1.5, borderTop: '1px solid #27272a',
+          display: 'flex', alignItems: 'center', gap: 1,
+        }}>
+          <Avatar
+            src={user?.avatar ? `/uploads/${user.avatar}` : undefined}
+            sx={{ width: 30, height: 30, fontSize: 12, cursor: 'pointer' }}
+            onClick={(e) => setUserMenuAnchor(e.currentTarget)}
+          >
+            {user?.username?.[0]?.toUpperCase()}
+          </Avatar>
+          <Box flex={1} minWidth={0}>
+            <Typography variant="caption" fontWeight={600} noWrap sx={{ display: 'block' }}>
+              {user?.username}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
+              Rank {user?.rank}
+            </Typography>
+          </Box>
+          <Menu
+            anchorEl={userMenuAnchor}
+            open={Boolean(userMenuAnchor)}
+            onClose={() => setUserMenuAnchor(null)}
+            PaperProps={{ sx: { background: '#18181b', border: '1px solid #27272a', minWidth: 160 } }}
+          >
+            {user?.rank >= 8 && (
+              <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
+                <AdminPanelSettings sx={{ fontSize: 16, mr: 1 }} /> Admin Panel
+              </MenuItem>
+            )}
+            <MenuItem onClick={() => { navigate('/feed'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
+              <MenuIcon sx={{ fontSize: 16, mr: 1 }} /> Friends Wall
+            </MenuItem>
+            <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
+              <ChatBubbleOutline sx={{ fontSize: 16, mr: 1 }} /> Inbox
+            </MenuItem>
+            <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
+              <Settings sx={{ fontSize: 16, mr: 1 }} /> Edit Profile
+            </MenuItem>
+            <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171' }}>
+              <Logout sx={{ fontSize: 16, mr: 1 }} /> Logout
+            </MenuItem>
+          </Menu>
+        </Box>
+      </Box>
+
+      {/* ── Main Chat Area ─────────────────────────────────────────────────── */}
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {currentRoom ? (
+          <>
+            {/* Chat header */}
+            <Box sx={{
+              px: 2.5, py: 1.5, borderBottom: '1px solid #27272a',
+              display: 'flex', alignItems: 'center', gap: 1, background: '#141416',
+            }}>
+              <Typography fontWeight={700} sx={{ fontSize: '0.95rem' }}>
+                # {currentRoom.name}
+              </Typography>
+              {currentRoom.description && (
+                <>
+                  <Box sx={{ width: 1, height: 16, background: '#27272a' }} />
+                  <Typography variant="caption" color="text.secondary" noWrap>
+                    {currentRoom.description}
+                  </Typography>
+                </>
+              )}
+            </Box>
+
+            {/* Messages */}
+            <MessageList roomId={currentRoom._id} onUserClick={handleUserClick} />
+
+            {/* Typing indicator */}
+            <TypingIndicator typingUsers={typingUsers} />
+
+            {/* Input */}
+            <MessageInput roomId={currentRoom._id} />
+          </>
+        ) : (
+          <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
+            <Typography variant="h6" color="text.secondary">Select a room to start chatting</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.5 }}>
+              ← Choose a room from the sidebar
+            </Typography>
+          </Box>
+        )}
+      </Box>
+
+      {/* ── Right User Panel ─────────────────────────────────────────────── */}
+      {currentRoom && <UserPanel onUserClick={handleUserClick} />}
+
+      {/* ── Password Dialog ───────────────────────────────────────────────── */}
+      {passwordPrompt && (
+        <Box sx={{
+          position: 'fixed', inset: 0, zIndex: 1400, display: 'flex',
+          alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)',
+        }}>
+          <Box sx={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 2, p: 3, width: 320 }}>
+            <Typography variant="h6" fontWeight={700} mb={0.5}>Password Required</Typography>
+            <Typography variant="body2" color="text.secondary" mb={2}>
+              # {passwordPrompt.name} is password protected
+            </Typography>
+            <TextField
+              fullWidth autoFocus type="password" label="Room Password" size="small" sx={{ mb: 2 }}
+              value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleJoinRoom(passwordPrompt, passwordInput)}
+            />
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button fullWidth variant="outlined" onClick={() => { setPasswordPrompt(null); setPasswordInput(''); }}
+                sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Cancel</Button>
+              <Button fullWidth variant="contained" disabled={joining}
+                sx={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}
+                onClick={() => handleJoinRoom(passwordPrompt, passwordInput)}>
+                {joining ? <CircularProgress size={18} color="inherit" /> : 'Join'}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* ── Create Room ───────────────────────────────────────────────────── */}
+      <CreateRoomDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(room) => setRooms((prev) => [...prev, room])}
+      />
+      
+      {/* ── Mega Profile Modal ────────────────────────────────────────────── */}
+      <MegaProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        targetUser={profileTarget}
+      />
+
+      {/* ── Avatar Context Menu ───────────────────────────────────────────── */}
+      <UserContextMenu
+        anchorEl={contextAnchor}
+        onClose={() => setContextAnchor(null)}
+        targetUser={contextUser}
+        onOpenInbox={(target) => { setInboxTarget(target); setInboxOpen(true); setContextAnchor(null); }}
+        onOpenProfile={(target) => { setProfileTarget(target); setProfileOpen(true); setContextAnchor(null); }}
+      />
+      
+      {/* ── Private Inbox ─────────────────────────────────────────────────── */}
+      <PrivateInboxModal 
+        open={inboxOpen} 
+        onClose={() => setInboxOpen(false)} 
+        initialTargetUser={inboxTarget} 
+      />
+    </Box>
+  );
+}

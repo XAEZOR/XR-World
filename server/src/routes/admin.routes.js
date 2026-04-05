@@ -1,0 +1,153 @@
+import { Router } from 'express';
+import { User } from '../models/User.js';
+import { Room } from '../models/Room.js';
+import { Report } from '../models/Report.js';
+import { Notification } from '../models/Notification.js';
+import { Setting } from '../models/Setting.js';
+import { auth } from '../middleware/auth.js';
+import { requireMod, requireAdmin } from '../middleware/rbac.js';
+import { getUserSocketIds } from '../config/socket.js';
+
+const router = Router();
+
+// Get all users (mod+)
+router.get('/users', auth, requireMod, async (req, res) => {
+  const { page = 1, limit = 50, search = '' } = req.query;
+  const query = search ? { username: { $regex: search, $options: 'i' } } : {};
+  const users = await User.find(query)
+    .select('username email rank avatar isBanned isMuted lastAction joinDate')
+    .sort({ joinDate: -1 })
+    .skip((page - 1) * limit)
+    .limit(Number(limit));
+  const total = await User.countDocuments(query);
+  res.json({ users, total, page: Number(page), limit: Number(limit) });
+});
+
+// Change rank
+router.patch('/users/:id/rank', auth, requireAdmin, async (req, res) => {
+  const { rank } = req.body;
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (req.user.rank < 11) {
+    if (rank >= 11) return res.status(403).json({ error: 'Only owners can assign Owner rank' });
+    if (target.rank >= 11) return res.status(403).json({ error: 'Cannot modify an Owner' });
+    if (rank > req.user.rank) return res.status(403).json({ error: 'Cannot assign a rank higher than yours' });
+    if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot modify a user of equal or higher rank' });
+  }
+  target.rank = rank;
+  await target.save();
+  // Notify target via socket
+  const io = req.app.get('io');
+  if (io) {
+    for (const sid of getUserSocketIds(target._id)) {
+      io.to(sid).emit('room_action', { action: 'rank_change', rank });
+    }
+  }
+  res.json({ user: target.toPublicJSON() });
+});
+
+// Ban user
+router.post('/users/:id/ban', auth, requireMod, async (req, res) => {
+  const { duration = 0, reason = '' } = req.body; // duration in hours, 0=permanent
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (req.user.rank < 11) {
+    if (target.rank >= 11) return res.status(403).json({ error: 'Cannot perform actions on an Owner' });
+    if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot ban a user of equal or higher rank' });
+  }
+
+  target.isBanned = true;
+  target.banExpiry = duration > 0 ? new Date(Date.now() + duration * 3600000) : null;
+  await target.save();
+
+  const io = req.app.get('io');
+  if (io) {
+    for (const sid of getUserSocketIds(target._id)) {
+      io.to(sid).emit('room_action', { action: 'ban', reason, duration });
+    }
+  }
+
+  await Notification.create({
+    notifier: req.user._id, notified: target._id, type: 'ban',
+    reason, delay: duration,
+  });
+
+  res.json({ message: 'User banned' });
+});
+
+// Unban user
+router.post('/users/:id/unban', auth, requireMod, async (req, res) => {
+  await User.findByIdAndUpdate(req.params.id, { isBanned: false, banExpiry: null });
+  res.json({ message: 'User unbanned' });
+});
+
+// Kick user from room (socket action)
+router.post('/users/:id/kick', auth, requireMod, async (req, res) => {
+  const { roomId, duration = 5, reason = '' } = req.body;
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+
+  const io = req.app.get('io');
+  if (io) {
+    for (const sid of getUserSocketIds(target._id)) {
+      io.to(sid).emit('room_action', { action: 'kick', roomId, duration, reason });
+    }
+  }
+  res.json({ message: 'Kicked' });
+});
+
+// Mute user
+router.post('/users/:id/mute', auth, requireMod, async (req, res) => {
+  const { duration = 15, reason = '' } = req.body;
+  const target = await User.findById(req.params.id);
+  if (!target) return res.status(404).json({ error: 'User not found' });
+  if (req.user.rank < 11) {
+    if (target.rank >= 11) return res.status(403).json({ error: 'Cannot perform actions on an Owner' });
+    if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot mute a user of equal or higher rank' });
+  }
+
+  target.isMuted = true;
+  target.muteExpiry = new Date(Date.now() + duration * 60 * 1000);
+  await target.save();
+
+  const io = req.app.get('io');
+  if (io) {
+    for (const sid of getUserSocketIds(target._id)) {
+      io.to(sid).emit('room_action', { action: 'mute', duration, reason });
+    }
+  }
+  res.json({ message: 'Muted' });
+});
+
+// Get open reports
+router.get('/reports', auth, requireMod, async (req, res) => {
+  const reports = await Report.find({ status: 'open' })
+    .populate('reporter', 'username avatar rank')
+    .populate('reported', 'username avatar rank')
+    .sort({ createdAt: -1 });
+  res.json({ reports });
+});
+
+// Resolve report
+router.patch('/reports/:id', auth, requireMod, async (req, res) => {
+  const { status } = req.body;
+  await Report.findByIdAndUpdate(req.params.id, { status, resolvedBy: req.user._id });
+  res.json({ message: 'Report updated' });
+});
+
+// Get/update settings
+router.get('/settings', auth, requireAdmin, async (req, res) => {
+  const settings = await Setting.findOne({ key: 'global' });
+  res.json({ settings });
+});
+
+router.patch('/settings', auth, requireAdmin, async (req, res) => {
+  const settings = await Setting.findOneAndUpdate(
+    { key: 'global' },
+    req.body,
+    { new: true, upsert: true }
+  );
+  res.json({ settings });
+});
+
+export default router;
