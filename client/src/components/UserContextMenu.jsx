@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  Popover, Box, Avatar, Typography, Button, Divider, IconButton, Tooltip,
-  Menu, MenuItem, ListItemIcon, ListItemText
+  Popover, Box, Avatar, Typography, Button, Divider, IconButton,
+  Menu, MenuItem, ListItemIcon, ListItemText, CircularProgress
 } from '@mui/material';
 import {
-  Person, ChatBubbleOutline, Block, VolumeOff, SettingsAccessibility,
-  WarningAmber, DeleteOutline, MoreVert
+  Person, ChatBubbleOutline, Block, VolumeOff,
+  WarningAmber, PersonAdd, PersonRemove, CheckCircle, HourglassEmpty, MoreVert
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
-import { adminApi } from '../api/client';
+import { adminApi, friendApi } from '../api/client';
 import toast from 'react-hot-toast';
 
 const RANK_LABELS = {
@@ -23,24 +23,65 @@ const RANK_COLORS = {
 export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenInbox, onOpenProfile }) {
   const { user } = useAuthStore();
   const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
+  const [friendStatus, setFriendStatus] = useState(null); // null=loading, 0=none, 1=sent, 2=received, 3=friends
+  const [friendLoading, setFriendLoading] = useState(false);
 
   const open = Boolean(anchorEl);
 
+  // Load friend status when menu opens
+  useEffect(() => {
+    if (open && targetUser && user && targetUser._id !== user._id && targetUser.userId !== user._id) {
+      const targetId = targetUser._id || targetUser.userId;
+      friendApi.getStatus(targetId)
+        .then((r) => setFriendStatus(r.data.status))
+        .catch(() => setFriendStatus(0));
+    } else {
+      setFriendStatus(0);
+    }
+  }, [open, targetUser, user]);
+
   if (!targetUser) return null;
 
-  const isSelf = user?._id === targetUser._id;
-  const canAct = !isSelf && user?.rank > targetUser.rank && user?.rank >= 8;
+  const targetId = targetUser._id || targetUser.userId;
+  const isSelf = user?._id === targetId;
+  const canAct = !isSelf && user?.rank > (targetUser.rank ?? 0) && user?.rank >= 8;
 
-  const handleAction = async (actionStr, params = {}) => {
+  const handleFriendAction = async () => {
+    if (!user) return toast.error('Must be logged in');
+    setFriendLoading(true);
+    try {
+      if (friendStatus === 0) {
+        await friendApi.sendRequest(targetId);
+        setFriendStatus(1);
+        toast.success(`Friend request sent to ${targetUser.username}!`);
+      } else if (friendStatus === 2) {
+        await friendApi.respond(targetId, 'accept');
+        setFriendStatus(3);
+        toast.success(`You are now friends with ${targetUser.username}!`);
+      } else if (friendStatus === 3) {
+        await friendApi.removeFriend(targetId);
+        setFriendStatus(0);
+        toast(`Removed ${targetUser.username} from friends`, {
+          style: { background: '#27272a', color: '#fafafa' }
+        });
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Action failed');
+    } finally {
+      setFriendLoading(false);
+    }
+  };
+
+  const handleModAction = async (actionStr) => {
     try {
       if (actionStr === 'ban') {
-        await adminApi.ban(targetUser._id, { duration: 0, reason: 'Admin action via popup' });
+        await adminApi.ban(targetId, { duration: 0, reason: 'Admin action via popup' });
         toast.success(`Banned ${targetUser.username}`);
       } else if (actionStr === 'kick') {
-        await adminApi.kick(targetUser._id, { duration: 5, roomId: params.roomId });
+        await adminApi.kick(targetId, { duration: 5 });
         toast.success(`Kicked ${targetUser.username}`);
       } else if (actionStr === 'mute') {
-        await adminApi.mute(targetUser._id, { duration: 15 });
+        await adminApi.mute(targetId, { duration: 15 });
         toast.success(`Muted ${targetUser.username}`);
       }
     } catch (err) {
@@ -48,6 +89,46 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
     }
     setActionMenuAnchor(null);
     onClose();
+  };
+
+  const friendButton = () => {
+    if (isSelf) return null;
+    if (friendStatus === null) return (
+      <Button fullWidth variant="outlined" disabled startIcon={<CircularProgress size={14} />}
+        sx={{ justifyContent: 'flex-start', color: '#a1a1aa', borderColor: '#3f3f46' }}>
+        Loading...
+      </Button>
+    );
+    if (friendStatus === 0) return (
+      <Button fullWidth variant="outlined" startIcon={friendLoading ? <CircularProgress size={14}/> : <PersonAdd />}
+        disabled={friendLoading}
+        sx={{ justifyContent: 'flex-start', color: '#34d399', borderColor: '#34d399', '&:hover': { background: 'rgba(52,211,153,0.08)' } }}
+        onClick={handleFriendAction}>
+        Add Friend
+      </Button>
+    );
+    if (friendStatus === 1) return (
+      <Button fullWidth variant="outlined" startIcon={<HourglassEmpty />} disabled
+        sx={{ justifyContent: 'flex-start', color: '#a1a1aa', borderColor: '#3f3f46' }}>
+        Request Sent
+      </Button>
+    );
+    if (friendStatus === 2) return (
+      <Button fullWidth variant="contained" startIcon={friendLoading ? <CircularProgress size={14}/> : <CheckCircle />}
+        disabled={friendLoading}
+        sx={{ justifyContent: 'flex-start', background: 'linear-gradient(135deg, #34d399, #059669)' }}
+        onClick={handleFriendAction}>
+        Accept Request
+      </Button>
+    );
+    if (friendStatus === 3) return (
+      <Button fullWidth variant="outlined" startIcon={friendLoading ? <CircularProgress size={14}/> : <PersonRemove />}
+        disabled={friendLoading}
+        sx={{ justifyContent: 'flex-start', color: '#f87171', borderColor: '#f87171', '&:hover': { background: 'rgba(248,113,113,0.08)' } }}
+        onClick={handleFriendAction}>
+        Remove Friend
+      </Button>
+    );
   };
 
   return (
@@ -117,7 +198,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
           <Button
             fullWidth variant="outlined" startIcon={<Person />}
             sx={{ justifyContent: 'flex-start', color: '#e4e4e7', borderColor: '#3f3f46' }}
-            onClick={() => { if(onOpenProfile) onOpenProfile(targetUser); onClose(); }}
+            onClick={() => { if (onOpenProfile) onOpenProfile(targetUser); onClose(); }}
           >
             View Profile
           </Button>
@@ -125,11 +206,12 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
             <Button
               fullWidth variant="contained" startIcon={<ChatBubbleOutline />}
               sx={{ justifyContent: 'flex-start', background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}
-              onClick={() => { if(onOpenInbox) onOpenInbox(targetUser); onClose(); }}
+              onClick={() => { if (onOpenInbox) onOpenInbox(targetUser); onClose(); }}
             >
               Private Message
             </Button>
           )}
+          {friendButton()}
         </Box>
       </Popover>
 
@@ -143,15 +225,15 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
         <Typography variant="caption" sx={{ px: 2, py: 0.5, color: '#9ca3af', fontWeight: 700 }}>
           MODERATION
         </Typography>
-        <MenuItem onClick={() => handleAction('mute')} sx={{ fontSize: '0.875rem' }}>
+        <MenuItem onClick={() => handleModAction('mute')} sx={{ fontSize: '0.875rem' }}>
           <ListItemIcon><VolumeOff fontSize="small" sx={{ color: '#fbbf24' }} /></ListItemIcon>
-          <ListItemText>Mute</ListItemText>
+          <ListItemText>Mute (15 min)</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => handleAction('kick')} sx={{ fontSize: '0.875rem' }}>
+        <MenuItem onClick={() => handleModAction('kick')} sx={{ fontSize: '0.875rem' }}>
           <ListItemIcon><WarningAmber fontSize="small" sx={{ color: '#f97316' }} /></ListItemIcon>
           <ListItemText>Kick from Room</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => handleAction('ban')} sx={{ fontSize: '0.875rem' }}>
+        <MenuItem onClick={() => handleModAction('ban')} sx={{ fontSize: '0.875rem' }}>
           <ListItemIcon><Block fontSize="small" sx={{ color: '#ef4444' }} /></ListItemIcon>
           <ListItemText>Ban completely</ListItemText>
         </MenuItem>

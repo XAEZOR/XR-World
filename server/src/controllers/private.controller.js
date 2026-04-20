@@ -1,6 +1,7 @@
 import { PrivateMessage } from '../models/PrivateMessage.js';
 import { Friend } from '../models/Friend.js';
 import { User } from '../models/User.js';
+import { Upload } from '../models/Upload.js';
 
 export const getInbox = async (req, res) => {
   try {
@@ -72,18 +73,8 @@ export const sendMessage = async (req, res) => {
     const { content } = req.body;
     const targetUserId = req.params.userId;
 
-    // Check if friends
-    const isFriend = await Friend.findOne({
-      $or: [
-        { hunter: req.user._id, target: targetUserId },
-        { hunter: targetUserId, target: req.user._id }
-      ],
-      status: 3
-    });
-
-    if (!isFriend && req.user.rank < 8) { // Mods/Admins can bypass friend restriction
-       return res.status(403).json({ error: 'You can only message friends' });
-    }
+    // Allow all authenticated users to DM (friendship is social, not a gate)
+    // Admins/Mods can always message anyone
 
     const pm = await PrivateMessage.create({
       from: req.user._id,
@@ -110,3 +101,21 @@ export const sendMessage = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+export const uploadPrivateImage = async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+    const uploadDoc = await Upload.create({
+      userId: req.user._id,
+      fileName: req.file.filename,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      zone: 'private',
+    });
+    res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+

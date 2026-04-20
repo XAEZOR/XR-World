@@ -99,7 +99,10 @@ export const userApi = {
   updateProfile: (data) => api.patch('/users/me', data),
   updateUsername: (username) => api.patch('/users/me/username', { username }),
   uploadAvatar: (formData) => api.post('/users/me/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
-  uploadCover: (formData) => api.post('/users/me/cover', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  uploadCover: (formData) => api.post('/users/me/cover', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  changePassword: (currentPassword, newPassword) => api.patch('/users/me/password', { currentPassword, newPassword }),
+  deleteAccount: (password) => api.delete('/users/me', { data: { password } }),
+  getOnlineUsers: () => api.get('/users/online'),
 };
 
 export const adminApi = {
@@ -127,4 +130,21 @@ export const privateApi = {
   getInbox: () => api.get('/private/inbox'),
   getConversation: (userId, page = 1) => api.get(`/private/${userId}`, { params: { page } }),
   sendMessage: (userId, content) => api.post(`/private/${userId}`, { content }),
+  uploadImage: (formData) => api.post('/private/upload/image', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
+
+export const friendApi = {
+  sendRequest: (userId) => api.post(`/users/${userId}/friend`),
+  respond: (targetId, action) => api.patch('/users/me/friend-respond', { targetId, action }),
+  removeFriend: (userId) => api.delete(`/users/${userId}/friend`),
+  getFriends: () => api.get('/users/me/friends'),
+  getRequests: () => api.get('/users/me/friend-requests'),
+  getStatus: (userId) => api.get(`/users/${userId}/friend-status`),
+};
+
+export const notificationApi = {
+  getAll: () => api.get('/notifications'),
+  markRead: (id) => api.patch(`/notifications/${id}/read`),
+  markAllRead: () => api.patch('/notifications/read-all'),
+};
+

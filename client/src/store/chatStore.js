@@ -1,16 +1,14 @@
 import { create } from 'zustand';
 
 export const useChatStore = create((set, get) => ({
-  // Current room
   currentRoom: null,
   messages: [],
   userList: [],
+  offlineUserList: [], // recently active users not currently in socket room
   isLoadingHistory: false,
   hasMoreHistory: true,
-  historyOldestCursor: null, // ISO date of oldest loaded message
-
-  // Typing indicators
-  typingUsers: {}, // userId → { username, timeout }
+  historyOldestCursor: null,
+  typingUsers: {},
 
   setRoom: (room) =>
     set({ currentRoom: room, messages: [], userList: [], hasMoreHistory: true, historyOldestCursor: null }),
@@ -28,15 +26,12 @@ export const useChatStore = create((set, get) => ({
 
   appendMessage: (msg) =>
     set((s) => {
-      // Dedup by _id
       if (s.messages.some((m) => m._id === msg._id)) return {};
       return { messages: [...s.messages, msg] };
     }),
 
   deleteMessage: (messageId) =>
-    set((s) => ({
-      messages: s.messages.filter((m) => m._id !== messageId),
-    })),
+    set((s) => ({ messages: s.messages.filter((m) => m._id !== messageId) })),
 
   updateMessage: (messageId, updates) =>
     set((s) => ({
@@ -44,6 +39,7 @@ export const useChatStore = create((set, get) => ({
     })),
 
   setUserList: (userList) => set({ userList }),
+  setOfflineUserList: (list) => set({ offlineUserList: list || [] }),
 
   addUser: (user) =>
     set((s) => ({
@@ -60,15 +56,12 @@ export const useChatStore = create((set, get) => ({
       userList: s.userList.map((u) => (u.userId === userId ? { ...u, status } : u)),
     })),
 
-  // Typing
   setTyping: (userId, username, isTyping) =>
     set((s) => {
       const typing = { ...s.typingUsers };
       if (isTyping) {
         if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
-        const timeout = setTimeout(() => {
-          useChatStore.getState().clearTyping(userId);
-        }, 3000);
+        const timeout = setTimeout(() => useChatStore.getState().clearTyping(userId), 3000);
         typing[userId] = { username, timeout };
       } else {
         if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
@@ -85,29 +78,67 @@ export const useChatStore = create((set, get) => ({
     }),
 
   clearRoom: () =>
-    set({ currentRoom: null, messages: [], userList: [], typingUsers: {} }),
+    set({ currentRoom: null, messages: [], userList: [], offlineUserList: [], typingUsers: {} }),
 }));
 
 // ─── Private Messages Store ───────────────────────────────────────────────────
 export const usePrivateChatStore = create((set) => ({
-  conversations: {}, // userId → { messages: [], unread: 0 }
+  conversations: {}, // partnerId → { messages: [], unread: 0 }
   activeConvId: null,
+  privateTyping: {},
+  totalUnread: 0,
 
   setActiveConv: (userId) => set({ activeConvId: userId }),
 
-  appendPrivate: (msg) => {
-    const otherId = msg.from._id === msg.to ? msg.from._id : msg.to;
+  // FIXED: requires myUserId so we can correctly identify the partner
+  appendPrivate: (msg, myUserId) => {
+    const fromId = (msg.from?._id || msg.from)?.toString();
+    const toId   = (msg.to?._id   || msg.to  )?.toString();
+    // Partner is whoever is NOT me
+    const partnerId = fromId === myUserId ? toId : fromId;
+    if (!partnerId) return;
+
     set((s) => {
-      const conv = s.conversations[otherId] || { messages: [], unread: 0 };
-      return {
-        conversations: {
-          ...s.conversations,
-          [otherId]: {
-            messages: [...conv.messages, msg],
-            unread: s.activeConvId === otherId ? 0 : conv.unread + 1,
-          },
-        },
+      const conv = s.conversations[partnerId] || { messages: [], unread: 0 };
+      // Deduplicate by _id
+      if (conv.messages.some((m) => m._id?.toString() === msg._id?.toString())) return {};
+      const isActive = s.activeConvId === partnerId;
+      const newConv = {
+        messages: [...conv.messages, msg],
+        unread: isActive ? 0 : conv.unread + 1,
       };
+      const conversations = { ...s.conversations, [partnerId]: newConv };
+      const totalUnread = Object.values(conversations).reduce((n, c) => n + c.unread, 0);
+      return { conversations, totalUnread };
     });
   },
+
+  setConversationMessages: (partnerId, messages) =>
+    set((s) => {
+      const conversations = {
+        ...s.conversations,
+        [partnerId]: { messages, unread: 0 },
+      };
+      const totalUnread = Object.values(conversations).reduce((n, c) => n + c.unread, 0);
+      return { conversations, totalUnread };
+    }),
+
+  markConvRead: (partnerId) =>
+    set((s) => {
+      const conv = s.conversations[partnerId];
+      if (!conv || conv.unread === 0) return {};
+      const conversations = { ...s.conversations, [partnerId]: { ...conv, unread: 0 } };
+      const totalUnread = Object.values(conversations).reduce((n, c) => n + c.unread, 0);
+      return { conversations, totalUnread };
+    }),
+
+  setPrivateTyping: (fromUserId, username) =>
+    set((s) => ({ privateTyping: { ...s.privateTyping, [fromUserId]: username } })),
+
+  clearPrivateTyping: (fromUserId) =>
+    set((s) => {
+      const t = { ...s.privateTyping };
+      delete t[fromUserId];
+      return { privateTyping: t };
+    }),
 }));

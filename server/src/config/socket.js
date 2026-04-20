@@ -159,11 +159,38 @@ export const initSocket = (io) => {
           .lean();
         history.reverse();
 
+        // Fetch recently active users not currently in this socket room (for offline display)
+        const onlineUserIds = new Set(
+          [...(io.sockets.adapter.rooms.get(roomKey) || [])].map((sid) => {
+            const s = io.sockets.sockets.get(sid);
+            return s?.user?._id?.toString();
+          }).filter(Boolean)
+        );
+        const recentOffline = await User.find({
+          lastAction: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+          _id: { $nin: [...onlineUserIds] },
+          rank: { $gte: 1 },
+          isBot: false,
+        })
+          .select('username avatar rank status usernameColor lastAction')
+          .sort({ lastAction: -1 })
+          .limit(50)
+          .lean();
+
         callback({
           room: { _id: room._id, name: room.name, topic: room.topic, description: room.description },
           history,
           userList: getRoomPresence(roomId),
           roomRole: user ? room.getStaffRole(user._id) : 0,
+          recentOffline: recentOffline.map((u) => ({
+            userId: u._id.toString(),
+            username: u.username,
+            avatar: u.avatar,
+            rank: u.rank,
+            status: 4,
+            usernameColor: u.usernameColor,
+            lastAction: u.lastAction,
+          })),
         });
       } catch (err) {
         callback({ error: err.message });
@@ -287,21 +314,34 @@ export const initSocket = (io) => {
     });
 
     // ── SEND PRIVATE MESSAGE ──────────────────────────────────────────────
-    socket.on('send_private', async ({ toUserId, content } = {}, callback = () => {}) => {
+    socket.on('send_private', async ({ toUserId, content, fileId = null, hasFile = false } = {}, callback = () => {}) => {
       try {
         if (!user) return callback({ error: 'Must be logged in' });
 
         const { PrivateMessage } = await import('../models/PrivateMessage.js');
-        const clean = sanitize(content);
-        if (!clean.trim()) return callback({ error: 'Empty message' });
+        const clean = sanitize(content || '');
+        if (!clean.trim() && !hasFile) return callback({ error: 'Empty message' });
 
-        const pm = await PrivateMessage.create({ from: user._id, to: toUserId, content: clean });
+        const pm = await PrivateMessage.create({
+          from: user._id,
+          to: toUserId,
+          content: clean,
+          hasFile,
+          fileId: fileId || null,
+        });
         const populated = await PrivateMessage.findById(pm._id)
-          .populate('from', 'username avatar rank usernameColor');
+          .populate('from', 'username avatar rank usernameColor rankLabel rankEmoji')
+          .populate('to', 'username avatar rank')
+          .populate('fileId', 'url fileName mimeType');
 
         // Deliver to recipient's sockets
         const recipientSockets = getUserSocketIds(toUserId);
         for (const sid of recipientSockets) {
+          io.to(sid).emit('new_private', { message: populated });
+        }
+        // Also emit back to sender's other sockets
+        const senderSockets = getUserSocketIds(user._id.toString()).filter(s => s !== socket.id);
+        for (const sid of senderSockets) {
           io.to(sid).emit('new_private', { message: populated });
         }
 
@@ -311,6 +351,19 @@ export const initSocket = (io) => {
         callback({ message: populated });
       } catch (err) {
         callback({ error: err.message });
+      }
+    });
+
+    // ── PRIVATE TYPING ────────────────────────────────────────────────────
+    socket.on('private_typing', ({ toUserId, isTyping }) => {
+      if (!user || !toUserId) return;
+      const recipientSockets = getUserSocketIds(toUserId);
+      for (const sid of recipientSockets) {
+        io.to(sid).emit('private_typing', {
+          fromUserId: user._id.toString(),
+          username: user.username,
+          isTyping,
+        });
       }
     });
 

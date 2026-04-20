@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { getRankInfo, RANK_GROUPS } from '../constants/ranks';
+import { getSocket } from '../hooks/useSocket';
 import {
   Box, List, ListItem, ListItemButton, ListItemText, ListItemAvatar,
   Avatar, Typography, TextField, IconButton, Badge, Chip, Tooltip,
-  Drawer, AppBar, Toolbar, Divider, CircularProgress, Button,
-  Menu, MenuItem,
+  Divider, CircularProgress, Button,
+  Menu, MenuItem, Popover,
 } from '@mui/material';
 import {
-  Send, Add, Lock, LockOpen, Logout, AdminPanelSettings,
-  KeyboardArrowDown, Menu as MenuIcon, Close, Settings,
-  FavoriteBorder, Favorite, ChatBubbleOutline, Image as ImageIcon
+  Send, Add, Lock, Logout, AdminPanelSettings,
+  Menu as MenuIcon, Close, Settings,
+  FavoriteBorder, Favorite, ChatBubbleOutline, Image as ImageIcon,
+  Notifications, NotificationsNone, CheckCircle, PersonAdd, DoneAll
 } from '@mui/icons-material';
 import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
@@ -16,8 +19,9 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { useSocket } from '../hooks/useSocket';
-import { roomApi, chatApi, userApi } from '../api/client';
+import { roomApi, chatApi, userApi, notificationApi, friendApi } from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import UserContextMenu from '../components/UserContextMenu';
 import MegaProfileModal from '../components/MegaProfileModal';
@@ -26,19 +30,19 @@ import PrivateInboxModal from '../components/PrivateInboxModal';
 dayjs.extend(relativeTime);
 
 // ─── Helper: rank badge ───────────────────────────────────────────────────────
-const RANK_LABELS = { 8: 'MOD', 9: 'SR MOD', 10: 'ADMIN', 11: 'OWNER' };
-const RANK_COLORS = { 8: '#60a5fa', 9: '#a78bfa', 10: '#f472b6', 11: '#fbbf24' };
-
 function RankBadge({ rank }) {
-  if (rank < 8) return null;
+  if (rank == null) return null;
+  const info = getRankInfo(rank);
+  const isStaff = rank >= 8;
+  if (!isStaff) return null;
   return (
     <Chip
-      label={RANK_LABELS[rank] || `R${rank}`}
+      label={`${info.emoji} ${info.label}`}
       size="small"
       sx={{
         height: 16, fontSize: '0.6rem', fontWeight: 700,
-        color: RANK_COLORS[rank], borderColor: RANK_COLORS[rank],
-        mr: 0.5, px: 0.2,
+        color: info.color, borderColor: info.color,
+        mr: 0.5, px: 0.2, background: `${info.color}18`,
       }}
       variant="outlined"
     />
@@ -75,8 +79,25 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
   const [showReplies, setShowReplies] = useState(false);
   const [replyText, setReplyText] = useState('');
   const { user } = useAuthStore();
-  const { sendLike, sendReply } = useSocket();
+  // IMPORTANT: Use getSocket() singleton, NOT useSocket() hook
+  // Calling useSocket() inside MessageItem caused StrictMode to tear down listeners
   const isSystem = msg.type === 'action__message';
+  const rankInfo = getRankInfo(msg.userId?.rank);
+
+  const handleLike = () => {
+    useChatStore.getState().updateMessage(msg._id, {
+      likes: msg.likes?.includes(user?._id)
+        ? msg.likes.filter((id) => id !== user?._id)
+        : [...(msg.likes || []), user?._id],
+    });
+    getSocket()?.emit('like_message', { roomId: msg.roomId, messageId: msg._id });
+  };
+
+  const handleReply = (text) => {
+    getSocket()?.emit('reply_message', { roomId: msg.roomId, messageId: msg._id, content: text }, (res) => {
+      if (res?.error) toast.error(res.error);
+    });
+  };
 
   const isLiked = msg.likes?.includes(user?._id);
 
@@ -117,9 +138,9 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
             <Typography
               variant="body2"
               fontWeight={600}
-              sx={{ color: RANK_COLORS[msg.userId?.rank] || msg.userId?.usernameColor || '#fafafa' }}
+              sx={{ color: msg.userId?.usernameColor || rankInfo.color }}
             >
-              {msg.userId?.username}
+              {rankInfo.emoji} {msg.userId?.username}
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
               {dayjs(msg.createdAt).format('HH:mm')}
@@ -136,55 +157,53 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
           )}
 
           {/* Social Actions */}
-          <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
-            <Box 
-              onClick={() => {
-                useChatStore.getState().updateMessage(msg._id, { 
-                  likes: isLiked ? msg.likes.filter(id => id !== user?._id) : [...(msg.likes || []), user?._id] 
-                });
-                sendLike(msg.roomId, msg._id);
-              }} 
-              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: isLiked ? '#f43f5e' : '#a1a1aa', '&:hover': { color: '#f43f5e' } }}
+          <Box sx={{ display: 'flex', gap: 2, mt: 0.5 }}>
+            <Box
+              onClick={handleLike}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: msg.likes?.includes(user?._id) ? '#f43f5e' : '#a1a1aa', '&:hover': { color: '#f43f5e' } }}
             >
-               {isLiked ? <Favorite sx={{ fontSize: 14 }} /> : <FavoriteBorder sx={{ fontSize: 14 }} />}
-               <Typography variant="caption" fontWeight={600}>{msg.likes?.length || 0}</Typography>
+              {msg.likes?.includes(user?._id) ? <Favorite sx={{ fontSize: 14 }} /> : <FavoriteBorder sx={{ fontSize: 14 }} />}
+              <Typography variant="caption" fontWeight={600}>{msg.likes?.length || 0}</Typography>
             </Box>
-            <Box 
-              onClick={() => setShowReplies(!showReplies)} 
+            <Box
+              onClick={() => setShowReplies(!showReplies)}
               sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: '#a1a1aa', '&:hover': { color: 'white' } }}
             >
-               <ChatBubbleOutline sx={{ fontSize: 14 }} />
-               <Typography variant="caption" fontWeight={600}>{msg.replies?.length || 0}</Typography>
+              <ChatBubbleOutline sx={{ fontSize: 14 }} />
+              <Typography variant="caption" fontWeight={600}>{msg.replies?.length || 0}</Typography>
             </Box>
           </Box>
 
           {/* Thread Replies */}
           {showReplies && (
-            <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {msg.replies?.map((reply, i) => (
-                <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 2 }}>
-                  <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 24, height: 24 }}>
-                    {reply.author?.username?.[0]?.toUpperCase()}
-                  </Avatar>
-                  <Box>
-                    <Typography variant="caption" fontWeight={700} color={RANK_COLORS[reply.author?.rank] || 'white'}>
-                      {reply.author?.username}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#d4d4d8', fontSize: '0.8rem', lineHeight: 1.3 }}>
-                      {reply.content}
-                    </Typography>
+            <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {msg.replies?.map((reply, i) => {
+                const replyRank = getRankInfo(reply.author?.rank);
+                return (
+                  <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 2 }}>
+                    <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 22, height: 22, fontSize: 10 }}>
+                      {reply.author?.username?.[0]?.toUpperCase()}
+                    </Avatar>
+                    <Box>
+                      <Typography variant="caption" fontWeight={700} sx={{ color: replyRank.color }}>
+                        {replyRank.emoji} {reply.author?.username}
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: '#d4d4d8', fontSize: '0.8rem', lineHeight: 1.3 }}>
+                        {reply.content}
+                      </Typography>
+                    </Box>
                   </Box>
-                </Box>
-              ))}
+                );
+              })}
               <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                <TextField 
-                  fullWidth size="small" placeholder="Reply..." 
-                  value={replyText} onChange={e => setReplyText(e.target.value)}
+                <TextField
+                  fullWidth size="small" placeholder="Reply..."
+                  value={replyText} onChange={(e) => setReplyText(e.target.value)}
                   sx={{ '.MuiOutlinedInput-root': { background: '#27272a', fontSize: '0.8rem', height: 32 } }}
-                  onKeyDown={e => {
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter' && replyText.trim()) {
-                       sendReply(msg.roomId, msg._id, replyText.trim());
-                       setReplyText('');
+                      handleReply(replyText.trim());
+                      setReplyText('');
                     }
                   }}
                 />
@@ -483,45 +502,92 @@ function RoomList({ onJoin }) {
 
 // ─── User List Panel ───────────────────────────────────────────────────────────
 function UserPanel({ onUserClick }) {
-  const { userList } = useChatStore();
+  const { userList, offlineUserList } = useChatStore();
   const uniqueUsersMap = new Map();
-  userList.forEach(u => uniqueUsersMap.set(u.userId, u));
-  const uniqueUsers = Array.from(uniqueUsersMap.values());
-  const online = uniqueUsers.filter((u) => u.status !== 4);
-  const offline = uniqueUsers.filter((u) => u.status === 4);
+  userList.forEach((u) => uniqueUsersMap.set(u.userId, u));
+  const online = Array.from(uniqueUsersMap.values());
 
-  return (
-    <Box sx={{ width: 200, borderLeft: '1px solid #27272a', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column' }}>
-      <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ px: 2, pt: 2, pb: 1, letterSpacing: 1 }}>
-        ONLINE — {online.length}
-      </Typography>
-      {online.map((u) => (
-        <Box key={u.socketId} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 0.5, cursor: 'pointer', '&:hover': { background: 'rgba(255,255,255,0.03)' } }}
-          onClick={(e) => onUserClick && onUserClick(e, u)}
-        >
-          <Box sx={{ position: 'relative' }}>
-            <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 28, height: 28, fontSize: 11 }}>
-              {u.username?.[0]?.toUpperCase()}
-            </Avatar>
-            <Box sx={{ position: 'absolute', bottom: -1, right: -1 }}>
-              <StatusDot status={u.status} />
-            </Box>
-          </Box>
-          <Box minWidth={0}>
-            <Typography
-              variant="caption"
-              noWrap
-              sx={{ display: 'block', fontWeight: 500, color: RANK_COLORS[u.rank] || 'text.primary' }}
-            >
-              {u.username}
-            </Typography>
-            <RankBadge rank={u.rank} />
+  // Group online users by rank tier
+  const grouped = RANK_GROUPS.map((grp) => ({
+    ...grp,
+    users: online.filter((u) => grp.ranks.includes(u.rank)),
+  })).filter((grp) => grp.users.length > 0);
+
+  // Offline: from socket recentOffline response, exclude anyone who's online
+  const onlineIds = new Set(online.map((u) => u.userId?.toString()));
+  const offlineUsers = (offlineUserList || []).filter((u) => !onlineIds.has(u.userId?.toString()));
+
+  const UserRow = ({ u }) => {
+    const info = getRankInfo(u.rank);
+    return (
+      <Box
+        onClick={(e) => onUserClick && onUserClick(e, u)}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, '&:hover': { background: 'rgba(255,255,255,0.05)' } }}
+      >
+        <Box sx={{ position: 'relative', flexShrink: 0 }}>
+          <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
+            sx={{ width: 26, height: 26, fontSize: 10, border: `1px solid ${info.color}44` }}>
+            {u.username?.[0]?.toUpperCase()}
+          </Avatar>
+          <Box sx={{ position: 'absolute', bottom: -1, right: -1 }}>
+            <StatusDot status={u.status} />
           </Box>
         </Box>
+        <Box minWidth={0}>
+          <Typography variant="caption" noWrap
+            sx={{ display: 'block', fontWeight: 500, color: info.color, fontSize: '0.75rem' }}>
+            {info.emoji} {u.username}
+          </Typography>
+        </Box>
+      </Box>
+    );
+  };
+
+  return (
+    <Box sx={{ width: 190, borderLeft: '1px solid #27272a', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', pb: 2 }}>
+      {grouped.length === 0 && (
+        <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, pt: 2, display: 'block', textAlign: 'center' }}>
+          No users online
+        </Typography>
+      )}
+      {grouped.map((grp) => (
+        <Box key={grp.key}>
+          <Typography variant="caption" fontWeight={700} color="text.secondary"
+            sx={{ px: 1.5, pt: 1.5, pb: 0.5, display: 'block', letterSpacing: 0.8, fontSize: '0.6rem', textTransform: 'uppercase' }}>
+            {grp.label} — {grp.users.length}
+          </Typography>
+          {grp.users.map((u) => <UserRow key={u.socketId || u.userId} u={u} />)}
+        </Box>
       ))}
+
+      {offlineUsers.length > 0 && (
+        <Box>
+          <Typography variant="caption" fontWeight={700} color="text.disabled"
+            sx={{ px: 1.5, pt: 1.5, pb: 0.5, display: 'block', letterSpacing: 0.8, fontSize: '0.6rem', textTransform: 'uppercase' }}>
+            OFFLINE — {offlineUsers.length}
+          </Typography>
+          {offlineUsers.map((u) => {
+            const info = getRankInfo(u.rank);
+            return (
+              <Box key={u.userId}
+                onClick={(e) => onUserClick && onUserClick(e, u)}
+                sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, opacity: 0.38, '&:hover': { opacity: 0.6, background: 'rgba(255,255,255,0.03)' } }}>
+                <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
+                  sx={{ width: 26, height: 26, fontSize: 10, filter: 'grayscale(100%)' }}>
+                  {u.username?.[0]?.toUpperCase()}
+                </Avatar>
+                <Typography variant="caption" noWrap sx={{ color: '#52525b', fontSize: '0.75rem' }}>
+                  {info.emoji} {u.username}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
     </Box>
   );
 }
+
 
 // ─── Create Room Dialog ────────────────────────────────────────────────────────
 function CreateRoomDialog({ open, onClose, onCreated }) {
@@ -582,19 +648,153 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
   );
 }
 
+// ─── Notification Dropdown ─────────────────────────────────────────────────────
+function NotificationDropdown({ anchorEl, onClose }) {
+  const { notifications, unreadCount, markRead, markAllRead: markAllReadStore, setNotifications } = useNotificationStore();
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (anchorEl) {
+      setLoading(true);
+      notificationApi.getAll()
+        .then((r) => setNotifications(r.data.notifications))
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }
+  }, [anchorEl]);
+
+  const handleMarkRead = async (id) => {
+    markRead(id);
+    notificationApi.markRead(id).catch(() => {});
+  };
+
+  const handleMarkAll = async () => {
+    markAllReadStore();
+    notificationApi.markAllRead().catch(() => {});
+  };
+
+  const handleFriendRespond = async (notif, action) => {
+    try {
+      const targetId = notif.notifier?._id;
+      await friendApi.respond(targetId, action);
+      handleMarkRead(notif._id);
+      toast.success(action === 'accept' ? `You are now friends with ${notif.notifier?.username}!` : 'Request declined');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed');
+    }
+  };
+
+  const typeIcon = (type) => {
+    const icons = {
+      friend_request: '👤', friend_accepted: '✅', private_message: '💬',
+      mention: '🔔', ban: '🚫', kick: '👢', mute: '🔇', rank_change: '⭐',
+    };
+    return icons[type] || '🔔';
+  };
+
+  return (
+    <Popover
+      open={Boolean(anchorEl)}
+      anchorEl={anchorEl}
+      onClose={onClose}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      PaperProps={{
+        sx: {
+          width: 340, maxHeight: 480,
+          background: '#18181b', border: '1px solid #27272a',
+          borderRadius: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column'
+        }
+      }}
+    >
+      <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #27272a' }}>
+        <Typography fontWeight={700} variant="body1">Notifications</Typography>
+        {unreadCount > 0 && (
+          <Tooltip title="Mark all read">
+            <IconButton size="small" onClick={handleMarkAll} sx={{ color: '#6366f1' }}>
+              <DoneAll sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
+      <Box sx={{ overflowY: 'auto', flex: 1 }}>
+        {loading ? (
+          <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} /></Box>
+        ) : notifications.length === 0 ? (
+          <Box sx={{ p: 3, textAlign: 'center' }}>
+            <Typography color="text.secondary" variant="body2">No notifications yet</Typography>
+          </Box>
+        ) : (
+          notifications.map((notif) => (
+            <Box
+              key={notif._id}
+              onClick={() => !notif.viewed && handleMarkRead(notif._id)}
+              sx={{
+                px: 2, py: 1.5, cursor: 'pointer', borderBottom: '1px solid #1f1f23',
+                background: notif.viewed ? 'transparent' : 'rgba(99,102,241,0.07)',
+                '&:hover': { background: '#27272a' },
+                display: 'flex', gap: 1.5, alignItems: 'flex-start'
+              }}
+            >
+              <Avatar src={notif.notifier?.avatar ? `/uploads/${notif.notifier.avatar}` : undefined}
+                sx={{ width: 36, height: 36, fontSize: 14, mt: 0.3 }}>
+                {notif.notifier?.username?.[0]?.toUpperCase() || typeIcon(notif.type)}
+              </Avatar>
+              <Box flex={1} minWidth={0}>
+                <Typography variant="body2" fontWeight={notif.viewed ? 400 : 700} color={notif.viewed ? 'text.secondary' : 'white'}>
+                  <strong>{notif.notifier?.username}</strong>{' '}
+                  {notif.type === 'friend_request' && 'sent you a friend request'}
+                  {notif.type === 'friend_accepted' && 'accepted your friend request'}
+                  {notif.type === 'private_message' && 'sent you a message'}
+                  {notif.type === 'mention' && 'mentioned you'}
+                  {notif.type === 'rank_change' && `your rank changed to ${notif.rank}`}
+                  {notif.type === 'ban' && 'you have been banned'}
+                  {notif.type === 'mute' && 'you have been muted'}
+                  {!['friend_request','friend_accepted','private_message','mention','rank_change','ban','mute'].includes(notif.type) && notif.type}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {dayjs(notif.createdAt).fromNow()}
+                </Typography>
+                {notif.type === 'friend_request' && !notif.viewed && (
+                  <Box sx={{ display: 'flex', gap: 1, mt: 0.75 }}>
+                    <Button size="small" variant="contained"
+                      sx={{ py: 0.25, px: 1.5, fontSize: '0.7rem', background: 'linear-gradient(135deg, #34d399, #059669)' }}
+                      onClick={(e) => { e.stopPropagation(); handleFriendRespond(notif, 'accept'); }}>
+                      Accept
+                    </Button>
+                    <Button size="small" variant="outlined"
+                      sx={{ py: 0.25, px: 1.5, fontSize: '0.7rem', borderColor: '#3f3f46', color: '#a1a1aa' }}
+                      onClick={(e) => { e.stopPropagation(); handleFriendRespond(notif, 'reject'); }}>
+                      Decline
+                    </Button>
+                  </Box>
+                )}
+              </Box>
+              {!notif.viewed && <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1', mt: 0.8, flexShrink: 0 }} />}
+            </Box>
+          ))
+        )}
+      </Box>
+    </Popover>
+  );
+}
+
 // ─── Main ChatPage ──────────────────────────────────────────────────────────────
 export default function ChatPage() {
   const { user, logout } = useAuthStore();
   const { currentRoom, typingUsers, clearRoom } = useChatStore();
+  const { unreadCount, setNotifications } = useNotificationStore();
+  const { totalUnread: dmUnread } = usePrivateChatStore();
   const { joinRoom } = useSocket();
   const navigate = useNavigate();
   const [passwordPrompt, setPasswordPrompt] = useState(null);
   const [passwordInput, setPasswordInput] = useState('');
   const [joining, setJoining] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [rooms, setRooms] = useState([]);
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
-  
+  const [notifAnchor, setNotifAnchor] = useState(null);
+  const [dmAnchor, setDmAnchor] = useState(null);
+
   // Modals state
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
@@ -604,6 +804,15 @@ export default function ChatPage() {
   // Avatar Context Popup State
   const [contextAnchor, setContextAnchor] = useState(null);
   const [contextUser, setContextUser] = useState(null);
+
+  // Load initial notification count on mount
+  useEffect(() => {
+    if (user) {
+      notificationApi.getAll()
+        .then((r) => setNotifications(r.data.notifications))
+        .catch(() => {});
+    }
+  }, [user]);
 
   const handleUserClick = useCallback((e, clickedUser) => {
     setContextUser(clickedUser);
@@ -654,11 +863,31 @@ export default function ChatPage() {
           }}>
             AJzworld
           </Typography>
-          <Tooltip title="Create Room">
-            <IconButton size="small" onClick={() => setCreateOpen(true)} sx={{ color: 'text.secondary' }}>
-              <Add sx={{ fontSize: 18 }} />
-            </IconButton>
-          </Tooltip>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {/* DM icon */}
+            <Tooltip title="Messages">
+              <IconButton size="small" onClick={(e) => setDmAnchor(e.currentTarget)} sx={{ color: dmUnread > 0 ? '#6366f1' : 'text.secondary' }}>
+                <Badge badgeContent={dmUnread > 0 ? dmUnread : null} color="error" max={99}
+                  sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem', minWidth: 16, height: 16 } }}>
+                  <ChatBubbleOutline sx={{ fontSize: 18 }} />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+            {/* Notification icon */}
+            <Tooltip title="Notifications">
+              <IconButton size="small" onClick={(e) => setNotifAnchor(e.currentTarget)} sx={{ color: unreadCount > 0 ? '#a78bfa' : 'text.secondary' }}>
+                <Badge badgeContent={unreadCount > 0 ? unreadCount : null} color="error" max={99}
+                  sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem', minWidth: 16, height: 16 } }}>
+                  {unreadCount > 0 ? <Notifications sx={{ fontSize: 18 }} /> : <NotificationsNone sx={{ fontSize: 18 }} />}
+                </Badge>
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Create Room">
+              <IconButton size="small" onClick={() => setCreateOpen(true)} sx={{ color: 'text.secondary' }}>
+                <Add sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Box>
 
         {/* Room list */}
@@ -788,9 +1017,31 @@ export default function ChatPage() {
       <CreateRoomDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        onCreated={(room) => setRooms((prev) => [...prev, room])}
+        onCreated={(room) => {}}
       />
-      
+
+      {/* ── Notification Dropdown ───────────────────────────────────────── */}
+      <NotificationDropdown
+        anchorEl={notifAnchor}
+        onClose={() => setNotifAnchor(null)}
+      />
+
+      {/* ── DM Dropdown ─────────────────────────────────────────────────── */}
+      <DMDropdown
+        anchorEl={dmAnchor}
+        onClose={() => setDmAnchor(null)}
+        onOpenConversation={(target) => {
+          setDmAnchor(null);
+          setInboxTarget(target);
+          setInboxOpen(true);
+        }}
+        onOpenProfile={(target) => {
+          setDmAnchor(null);
+          setProfileTarget(target);
+          setProfileOpen(true);
+        }}
+      />
+
       {/* ── Mega Profile Modal ────────────────────────────────────────────── */}
       <MegaProfileModal
         open={profileOpen}
@@ -808,10 +1059,11 @@ export default function ChatPage() {
       />
       
       {/* ── Private Inbox ─────────────────────────────────────────────────── */}
-      <PrivateInboxModal 
-        open={inboxOpen} 
-        onClose={() => setInboxOpen(false)} 
-        initialTargetUser={inboxTarget} 
+      <PrivateInboxModal
+        open={inboxOpen}
+        onClose={() => setInboxOpen(false)}
+        initialTargetUser={inboxTarget}
+        onOpenProfile={(target) => { setProfileTarget(target); setProfileOpen(true); }}
       />
     </Box>
   );

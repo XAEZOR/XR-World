@@ -56,7 +56,7 @@ roomSchema.methods.getStaffRole = function (userId) {
   return s ? s.rank : 0;
 };
 
-roomSchema.index({ name: 1 });
+
 roomSchema.index({ access: 1, lastActivity: -1 });
 
 export const Room = mongoose.model('Room', roomSchema);

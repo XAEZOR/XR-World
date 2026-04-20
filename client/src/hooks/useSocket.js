@@ -1,104 +1,164 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore, usePrivateChatStore } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import toast from 'react-hot-toast';
 
+// ── Module-level singleton ────────────────────────────────────────────────────
 let socket = null;
+let privateTypingTimers = {}; // fromUserId → timer
 
 export const getSocket = () => socket;
+
+// ── Sound helper ─────────────────────────────────────────────────────────────
+let notifAudio = null;
+function playNotifSound() {
+  try {
+    if (!notifAudio) notifAudio = new Audio('/sounds/notif.mp3');
+    notifAudio.currentTime = 0;
+    notifAudio.volume = 0.5;
+    notifAudio.play().catch(() => {});
+  } catch (_) {}
+}
+
+// ── Create socket singleton ───────────────────────────────────────────────────
+function getOrCreateSocket(token) {
+  if (!socket) {
+    socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+    });
+  }
+  return socket;
+}
 
 export const useSocket = () => {
   const { accessToken, user } = useAuthStore();
   const {
     setRoom, setInitialMessages, appendMessage, deleteMessage, updateMessage,
-    setUserList, addUser, removeUser, updateUserStatus, setTyping,
+    setUserList, updateUserStatus, setTyping,
   } = useChatStore();
-  const { appendPrivate } = usePrivateChatStore();
-  const listenersAttached = useRef(false);
+  const { appendPrivate, setPrivateTyping, clearPrivateTyping } = usePrivateChatStore();
+  const { addNotification, setNotifications } = useNotificationStore();
 
-  // ── Connect / Reconnect ───────────────────────────────────────────────────
+  // ── Connect ───────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!socket) {
-      socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
-        auth: (cb) => cb({ token: useAuthStore.getState().accessToken }),
-        transports: ['websocket', 'polling'],
-        reconnection: true,
-        reconnectionAttempts: 10,
-        reconnectionDelay: 1000,
-        reconnectionDelayMax: 5000,
-      });
-    } else if (accessToken) {
-      // If we got a new token, reconnect to authenticate
-      socket.disconnect();
-      socket.connect();
+    const sock = getOrCreateSocket(accessToken);
+    if (!sock.connected) {
+      sock.auth = { token: accessToken };
+      sock.connect();
     }
-
-    return () => {
-      // Don't kill socket on unmount, only on explicit logout
-    };
+    return () => {};
   }, [accessToken]);
 
-  // ── Attach Listeners ─────────────────────────────────────────────────────
+  // ── Attach / re-attach event listeners ───────────────────────────────────
+  // KEY FIX: Using named functions so cleanup removes exactly these handlers,
+  // preventing the StrictMode ghost-listener bug.
   useEffect(() => {
-    if (!socket || listenersAttached.current) return;
-    listenersAttached.current = true;
+    const sock = getOrCreateSocket(accessToken);
 
-    socket.on('connect', () => {
-      console.log('✅ Socket connected:', socket.id);
-    });
+    // ── Connection ────────────────────────────────────────────────────────
+    const onConnect = () => {
+      console.log('✅ Socket connected:', sock.id);
+      // AUTO-REJOIN: If user was in a room before disconnect, re-join it
+      const { currentRoom } = useChatStore.getState();
+      if (currentRoom) {
+        sock.emit('join_room', { roomId: currentRoom._id, password: '' }, (resp) => {
+          if (!resp?.error) {
+            useChatStore.getState().setInitialMessages(
+              resp.history,
+              resp.history.length === 30,
+              resp.history[0]?.createdAt ?? null
+            );
+            useChatStore.getState().setUserList(resp.userList);
+          }
+        });
+      }
+    };
 
-    socket.on('disconnect', (reason) => {
+    const onDisconnect = (reason) => {
       console.warn('⚡ Socket disconnected:', reason);
-    });
+    };
 
-    socket.on('connect_error', (err) => {
-      console.error('Socket error:', err.message);
-    });
+    const onConnectError = (err) => {
+      console.error('Socket connect error:', err.message);
+    };
 
-    // ── Chat events ──────────────────────────────────────────────────────
-    socket.on('new_message', ({ message }) => {
+    // ── Room / Chat events ────────────────────────────────────────────────
+    const onNewMessage = ({ message }) => {
       appendMessage(message);
-      // Auto-scroll handled in MessageList component
-    });
+    };
 
-    socket.on('message_deleted', ({ messageId }) => {
+    const onMessageDeleted = ({ messageId }) => {
       deleteMessage(messageId);
-    });
+    };
 
-    socket.on('message_updated', ({ messageId, likes, replies }) => {
+    const onMessageUpdated = ({ messageId, likes, replies }) => {
       const updates = {};
       if (likes !== undefined) updates.likes = likes;
       if (replies !== undefined) updates.replies = replies;
       updateMessage(messageId, updates);
-    });
+    };
 
-    // ── Presence events ──────────────────────────────────────────────────
-    socket.on('user_joined', ({ user: joinedUser, userList }) => {
-      setUserList(userList);
-    });
+    // ── Presence events ───────────────────────────────────────────────────
+    const onUserJoined = ({ userList }) => setUserList(userList);
+    const onUserLeft   = ({ userList }) => setUserList(userList);
+    const onUserStatusChange = ({ userId, status }) => updateUserStatus(userId, status);
 
-    socket.on('user_left', ({ userId, userList }) => {
-      setUserList(userList);
-    });
-
-    socket.on('user_status_change', ({ userId, status }) => {
-      updateUserStatus(userId, status);
-    });
-
-    // ── Private messages ─────────────────────────────────────────────────
-    socket.on('new_private', ({ message }) => {
-      appendPrivate(message);
-      if (message.from._id !== user?._id) {
-        toast(`💬 ${message.from.username}: ${message.content.slice(0, 50)}`, {
+    // ── Private messages ──────────────────────────────────────────────────
+    const onNewPrivate = ({ message }) => {
+      // Pass myId so the store can correctly key by partner
+      appendPrivate(message, user?._id?.toString());
+      const fromId = (message.from?._id || message.from)?.toString();
+      if (fromId !== user?._id?.toString()) {
+        playNotifSound();
+        toast(`💬 ${message.from?.username || 'Someone'}: ${message.content?.slice(0, 50) || '📷 Image'}`, {
           duration: 4000,
-          style: { background: '#27272a', color: '#fafafa' },
+          style: { background: '#27272a', color: '#fafafa', borderLeft: '3px solid #6366f1' },
         });
       }
-    });
+    };
 
-    // ── Moderation events ─────────────────────────────────────────────────
-    socket.on('room_action', ({ action, reason, duration, rank }) => {
+    // ── Private typing ────────────────────────────────────────────────────
+    const onPrivateTyping = ({ fromUserId, username, isTyping }) => {
+      if (fromUserId === user?._id) return;
+      clearTimeout(privateTypingTimers[fromUserId]);
+      if (isTyping) {
+        setPrivateTyping(fromUserId, username);
+        privateTypingTimers[fromUserId] = setTimeout(() => {
+          clearPrivateTyping(fromUserId);
+        }, 3500);
+      } else {
+        clearPrivateTyping(fromUserId);
+      }
+    };
+
+    // ── Notifications ─────────────────────────────────────────────────────
+    const onNewNotification = (notification) => {
+      addNotification(notification);
+      playNotifSound();
+      const labels = {
+        friend_request: '👤 Friend request received',
+        friend_accepted: '✅ Friend request accepted',
+        private_message: '💬 New private message',
+        mention: '🔔 You were mentioned',
+        rank_change: '⭐ Your rank changed',
+        ban: '🚫 You have been banned',
+        mute: '🔇 You have been muted',
+      };
+      toast(labels[notification.type] || '🔔 New notification', {
+        duration: 4000,
+        style: { background: '#27272a', color: '#fafafa', border: '1px solid #3f3f46' },
+      });
+    };
+
+    // ── Moderation ────────────────────────────────────────────────────────
+    const onRoomAction = ({ action, reason, duration, rank }) => {
       if (action === 'ban') {
         toast.error(`You have been banned. Reason: ${reason || 'No reason given'}`);
         useAuthStore.getState().logout();
@@ -106,41 +166,71 @@ export const useSocket = () => {
         toast.error(`You have been kicked. Reason: ${reason || 'No reason given'}`);
         useChatStore.getState().clearRoom();
       } else if (action === 'mute') {
-        toast(`🔇 You have been muted for ${duration} minutes.`, {
+        toast(`🔇 Muted for ${duration} minutes.`, {
           style: { background: '#27272a', color: '#fbbf24' },
         });
       } else if (action === 'rank_change') {
-        toast(`⭐ Your rank has been updated to ${rank}`, {
+        toast(`⭐ Rank updated to ${rank}`, {
           style: { background: '#27272a', color: '#60a5fa' },
         });
       }
-    });
+    };
 
-    // ── Typing ───────────────────────────────────────────────────────────
-    socket.on('user_typing', ({ userId, username, isTyping }) => {
-      if (userId !== user?._id) {
+    // ── Typing indicator ──────────────────────────────────────────────────
+    const onUserTyping = ({ userId, username, isTyping }) => {
+      if (userId !== user?._id?.toString()) {
         setTyping(userId, username, isTyping);
       }
-    });
-
-    return () => {
-      listenersAttached.current = false;
-      socket?.removeAllListeners();
     };
-  }, [user]);
 
-  // ── Actions ───────────────────────────────────────────────────────────────
+    // ── Register all ──────────────────────────────────────────────────────
+    sock.on('connect',              onConnect);
+    sock.on('disconnect',           onDisconnect);
+    sock.on('connect_error',        onConnectError);
+    sock.on('new_message',          onNewMessage);
+    sock.on('message_deleted',      onMessageDeleted);
+    sock.on('message_updated',      onMessageUpdated);
+    sock.on('user_joined',          onUserJoined);
+    sock.on('user_left',            onUserLeft);
+    sock.on('user_status_change',   onUserStatusChange);
+    sock.on('new_private',          onNewPrivate);
+    sock.on('private_typing',       onPrivateTyping);
+    sock.on('new_notification',     onNewNotification);
+    sock.on('room_action',          onRoomAction);
+    sock.on('user_typing',          onUserTyping);
+
+    // ── Cleanup: remove exactly these handlers ────────────────────────────
+    return () => {
+      sock.off('connect',              onConnect);
+      sock.off('disconnect',           onDisconnect);
+      sock.off('connect_error',        onConnectError);
+      sock.off('new_message',          onNewMessage);
+      sock.off('message_deleted',      onMessageDeleted);
+      sock.off('message_updated',      onMessageUpdated);
+      sock.off('user_joined',          onUserJoined);
+      sock.off('user_left',            onUserLeft);
+      sock.off('user_status_change',   onUserStatusChange);
+      sock.off('new_private',          onNewPrivate);
+      sock.off('private_typing',       onPrivateTyping);
+      sock.off('new_notification',     onNewNotification);
+      sock.off('room_action',          onRoomAction);
+      sock.off('user_typing',          onUserTyping);
+    };
+  }, [user?._id, accessToken]);
+
+  // ── Action callbacks ──────────────────────────────────────────────────────
   const joinRoom = useCallback(async (roomId, password = '') => {
     return new Promise((resolve, reject) => {
       socket?.emit('join_room', { roomId, password }, (response) => {
         if (response?.error) return reject(new Error(response.error));
-        setRoom(response.room);
-        setInitialMessages(
+        useChatStore.getState().setRoom(response.room);
+        useChatStore.getState().setInitialMessages(
           response.history,
           response.history.length === 30,
           response.history[0]?.createdAt ?? null
         );
-        setUserList(response.userList);
+        useChatStore.getState().setUserList(response.userList);
+        useChatStore.getState().setOfflineUserList(response.recentOffline || []);
         resolve(response);
       });
     });
@@ -148,9 +238,7 @@ export const useSocket = () => {
 
   const sendMessage = useCallback((roomId, content, type = 'public__message', fileId = null, hasFile = false) => {
     socket?.emit('send_message', { roomId, content, type, fileId, hasFile }, (response) => {
-      if (response?.error) {
-        toast.error(response.error);
-      }
+      if (response?.error) toast.error(response.error);
     });
   }, []);
 
@@ -164,10 +252,19 @@ export const useSocket = () => {
     });
   }, []);
 
-  const sendPrivate = useCallback((toUserId, content) => {
-    socket?.emit('send_private', { toUserId, content }, (response) => {
-      if (response?.error) toast.error(response.error);
+  const sendPrivate = useCallback((toUserId, content, fileId = null, hasFile = false) => {
+    socket?.emit('send_private', { toUserId, content, fileId, hasFile }, (response) => {
+      if (response?.error) {
+        toast.error(response.error);
+      } else if (response?.message) {
+        // Immediately add OUR sent message to the store (keyed by partner = toUserId)
+        usePrivateChatStore.getState().appendPrivate(response.message, user?._id?.toString());
+      }
     });
+  }, [user?._id]);
+
+  const sendPrivateTyping = useCallback((toUserId, isTyping) => {
+    socket?.emit('private_typing', { toUserId, isTyping });
   }, []);
 
   const sendTyping = useCallback((roomId, isTyping) => {
@@ -175,15 +272,16 @@ export const useSocket = () => {
   }, []);
 
   const leaveRoom = useCallback(() => {
-    // Socket auto-leaves on room change
     useChatStore.getState().clearRoom();
   }, []);
 
   const disconnect = useCallback(() => {
     socket?.disconnect();
     socket = null;
-    listenersAttached.current = false;
   }, []);
 
-  return { socket, joinRoom, sendMessage, sendLike, sendReply, sendPrivate, sendTyping, leaveRoom, disconnect };
+  return {
+    socket, joinRoom, sendMessage, sendLike, sendReply,
+    sendPrivate, sendPrivateTyping, sendTyping, leaveRoom, disconnect,
+  };
 };

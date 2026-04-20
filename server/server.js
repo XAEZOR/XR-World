@@ -38,9 +38,9 @@ const bootstrap = async () => {
   // Seed main room if not exist
   let mainRoom = await Room.findOne({ name: 'Main' });
   if (!mainRoom) {
-    let systemUser = await User.findOne({ rank: 11 });
+    // Use System user (seeded below) or a fallback for room creator
+    let systemUser = await User.findOne({ email: 'system@ajzworld.local' });
     if (!systemUser) {
-      // Create a system user as placeholder creator
       systemUser = await User.create({
         username: 'System',
         email: 'system@ajzworld.local',
@@ -57,6 +57,47 @@ const bootstrap = async () => {
       creator: systemUser._id,
     });
     console.log('✅ Main room created');
+  }
+
+  // ── Seed one demo user per rank (0–11) ─────────────────────────────────
+  const seedUsers = [
+    // ── Owner Account (YOUR account) ──────────────────────────────────────
+    { rank: 11, username: 'AJzOwner',       email: 'owner@ajzworld.com',        pwd: 'Owner@XR2024!',    about: 'Platform owner and creator of AJzWorld.' },
+    // ── Staff ─────────────────────────────────────────────────────────────
+    { rank: 10, username: 'SuperAdminDemo', email: 'superadmin@ajzworld.local',  pwd: 'Demo@102024!',    about: 'SuperAdmin demo account.' },
+    { rank: 9,  username: 'AdminDemo',      email: 'admin@ajzworld.local',       pwd: 'Demo@92024!',     about: 'Admin demo account.' },
+    { rank: 8,  username: 'ModeratorDemo',  email: 'moderator@ajzworld.local',   pwd: 'Demo@82024!',     about: 'Moderator demo account.' },
+    // ── Interesting dummy users ────────────────────────────────────────────
+    { rank: 7,  username: 'XRVeteran',      email: 'xrveteran@ajzworld.local',   pwd: 'Demo@72024!',     mood: 'Old soul, new world 🏆', about: 'Been here since the beginning.' },
+    { rank: 6,  username: 'ElitePlayer',    email: 'elite@ajzworld.local',       pwd: 'Demo@62024!',     mood: 'Elite level unlocked 💎', about: 'Top tier member.' },
+    { rank: 6,  username: 'CrystalX',       email: 'crystalx@ajzworld.local',    pwd: 'Demo@6b2024!',    mood: 'In my crystal era ✨', about: 'VR enthusiast and streamer.' },
+    { rank: 5,  username: 'TrustedSoul',    email: 'trusted@ajzworld.local',     pwd: 'Demo@52024!',     mood: 'Trust the process 🧠', about: 'Community pillar.' },
+    { rank: 5,  username: 'NightOwl',       email: 'nightowl@ajzworld.local',    pwd: 'Demo@5b2024!',    mood: 'Always online at 3am 🦉', about: 'Nocturnal chatter.' },
+    { rank: 4,  username: 'PixelKnight',    email: 'pixel@ajzworld.local',       pwd: 'Demo@42024!',     mood: 'Building pixel by pixel 🌟', about: 'Creative contributor.' },
+    { rank: 3,  username: 'ActiveGamer',    email: 'active@ajzworld.local',      pwd: 'Demo@32024!',     mood: 'GG always 🔥', about: 'Hardcore gamer.' },
+    { rank: 3,  username: 'CodeBreaker',    email: 'codebreaker@ajzworld.local', pwd: 'Demo@3b2024!',    mood: 'Break things, fix things 🔧', about: 'Dev at heart.' },
+    { rank: 2,  username: 'MemberZero',     email: 'member@ajzworld.local',      pwd: 'Demo@22024!',     mood: 'Just vibing 💬', about: 'Regular member.' },
+    { rank: 2,  username: 'CasualCat',      email: 'casual@ajzworld.local',      pwd: 'Demo@2b2024!',    mood: '😸 meow', about: 'Just here for the memes.' },
+    { rank: 1,  username: 'NewbieDemo',     email: 'newbie@ajzworld.local',      pwd: 'Demo@12024!',     mood: 'Still learning... 🌱', about: 'New to the platform.' },
+    { rank: 0,  username: 'GuestDemo',      email: 'guest@ajzworld.local',       pwd: 'Demo@02024!',     mood: '👻 ghost mode', about: '' },
+    // ── Bot ───────────────────────────────────────────────────────────────
+    { rank: 11, username: 'System',         email: 'system@ajzworld.local',      pwd: 'system_bot_never_login', isBot: true },
+  ];
+  for (const seed of seedUsers) {
+    const exists = await User.findOne({ email: seed.email });
+    if (!exists) {
+      await User.create({
+        username:     seed.username,
+        email:        seed.email,
+        passwordHash: seed.pwd,
+        rank:         seed.rank,
+        isBot:        seed.isBot || false,
+        about:        seed.about || '',
+        mood:         seed.mood  || '',
+        joinDate:     new Date(),
+      });
+      if (!seed.isBot) console.log(`✅ Seeded: ${seed.username} (rank ${seed.rank})`);
+    }
   }
 
   // Initialize Socket.IO
