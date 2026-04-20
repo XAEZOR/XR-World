@@ -92,11 +92,13 @@ export const uploadChatAttachment = async (req, res) => {
     
     // Save record to Upload collection
     const uploadDoc = await Upload.create({
-      userId: req.user._id,
+      uploader: req.user._id,
       fileName: req.file.filename,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
-      size: req.file.size
+      size: req.file.size,
+      zone: 'chat',
+      url: `/uploads/${req.file.filename}`
     });
 
     res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName });

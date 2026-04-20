@@ -1,85 +1,94 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-export const useChatStore = create((set, get) => ({
-  currentRoom: null,
-  messages: [],
-  userList: [],
-  offlineUserList: [], // recently active users not currently in socket room
-  isLoadingHistory: false,
-  hasMoreHistory: true,
-  historyOldestCursor: null,
-  typingUsers: {},
-
-  setRoom: (room) =>
-    set({ currentRoom: room, messages: [], userList: [], hasMoreHistory: true, historyOldestCursor: null }),
-
-  setInitialMessages: (messages, hasMore, cursor) =>
-    set({ messages, hasMoreHistory: hasMore, historyOldestCursor: cursor, isLoadingHistory: false }),
-
-  prependHistory: (older, hasMore, cursor) =>
-    set((s) => ({
-      messages: [...older, ...s.messages],
-      hasMoreHistory: hasMore,
-      historyOldestCursor: cursor,
+export const useChatStore = create(
+  persist(
+    (set, get) => ({
+      currentRoom: null,
+      messages: [],
+      userList: [],
+      offlineUserList: [], // recently active users not currently in socket room
       isLoadingHistory: false,
-    })),
+      hasMoreHistory: true,
+      historyOldestCursor: null,
+      typingUsers: {},
 
-  appendMessage: (msg) =>
-    set((s) => {
-      if (s.messages.some((m) => m._id === msg._id)) return {};
-      return { messages: [...s.messages, msg] };
+      setRoom: (room) =>
+        set({ currentRoom: room, messages: [], userList: [], hasMoreHistory: true, historyOldestCursor: null }),
+
+      setInitialMessages: (messages, hasMore, cursor) =>
+        set({ messages, hasMoreHistory: hasMore, historyOldestCursor: cursor, isLoadingHistory: false }),
+
+      prependHistory: (older, hasMore, cursor) =>
+        set((s) => ({
+          messages: [...older, ...s.messages],
+          hasMoreHistory: hasMore,
+          historyOldestCursor: cursor,
+          isLoadingHistory: false,
+        })),
+
+      appendMessage: (msg) =>
+        set((s) => {
+          if (s.messages.some((m) => m._id === msg._id)) return {};
+          return { messages: [...s.messages, msg] };
+        }),
+
+      deleteMessage: (messageId) =>
+        set((s) => ({ messages: s.messages.filter((m) => m._id !== messageId) })),
+
+      updateMessage: (messageId, updates) =>
+        set((s) => ({
+          messages: s.messages.map((m) => (m._id === messageId ? { ...m, ...updates } : m)),
+        })),
+
+      setUserList: (userList) => set({ userList }),
+      setOfflineUserList: (list) => set({ offlineUserList: list || [] }),
+
+      addUser: (user) =>
+        set((s) => ({
+          userList: s.userList.some((u) => u.userId === user.userId)
+            ? s.userList
+            : [...s.userList, user],
+        })),
+
+      removeUser: (userId) =>
+        set((s) => ({ userList: s.userList.filter((u) => u.userId !== userId) })),
+
+      updateUserStatus: (userId, status) =>
+        set((s) => ({
+          userList: s.userList.map((u) => (u.userId === userId ? { ...u, status } : u)),
+        })),
+
+      setTyping: (userId, username, isTyping) =>
+        set((s) => {
+          const typing = { ...s.typingUsers };
+          if (isTyping) {
+            if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
+            const timeout = setTimeout(() => useChatStore.getState().clearTyping(userId), 3000);
+            typing[userId] = { username, timeout };
+          } else {
+            if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
+            delete typing[userId];
+          }
+          return { typingUsers: typing };
+        }),
+
+      clearTyping: (userId) =>
+        set((s) => {
+          const typing = { ...s.typingUsers };
+          delete typing[userId];
+          return { typingUsers: typing };
+        }),
+
+      clearRoom: () =>
+        set({ currentRoom: null, messages: [], userList: [], offlineUserList: [], typingUsers: {} }),
     }),
-
-  deleteMessage: (messageId) =>
-    set((s) => ({ messages: s.messages.filter((m) => m._id !== messageId) })),
-
-  updateMessage: (messageId, updates) =>
-    set((s) => ({
-      messages: s.messages.map((m) => (m._id === messageId ? { ...m, ...updates } : m)),
-    })),
-
-  setUserList: (userList) => set({ userList }),
-  setOfflineUserList: (list) => set({ offlineUserList: list || [] }),
-
-  addUser: (user) =>
-    set((s) => ({
-      userList: s.userList.some((u) => u.userId === user.userId)
-        ? s.userList
-        : [...s.userList, user],
-    })),
-
-  removeUser: (userId) =>
-    set((s) => ({ userList: s.userList.filter((u) => u.userId !== userId) })),
-
-  updateUserStatus: (userId, status) =>
-    set((s) => ({
-      userList: s.userList.map((u) => (u.userId === userId ? { ...u, status } : u)),
-    })),
-
-  setTyping: (userId, username, isTyping) =>
-    set((s) => {
-      const typing = { ...s.typingUsers };
-      if (isTyping) {
-        if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
-        const timeout = setTimeout(() => useChatStore.getState().clearTyping(userId), 3000);
-        typing[userId] = { username, timeout };
-      } else {
-        if (typing[userId]?.timeout) clearTimeout(typing[userId].timeout);
-        delete typing[userId];
-      }
-      return { typingUsers: typing };
-    }),
-
-  clearTyping: (userId) =>
-    set((s) => {
-      const typing = { ...s.typingUsers };
-      delete typing[userId];
-      return { typingUsers: typing };
-    }),
-
-  clearRoom: () =>
-    set({ currentRoom: null, messages: [], userList: [], offlineUserList: [], typingUsers: {} }),
-}));
+    {
+      name: 'chat-store-persist',
+      partialize: (state) => ({ currentRoom: state.currentRoom }),
+    }
+  )
+);
 
 // ─── Private Messages Store ───────────────────────────────────────────────────
 export const usePrivateChatStore = create((set) => ({

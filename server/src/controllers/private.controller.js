@@ -106,12 +106,13 @@ export const uploadPrivateImage = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
     const uploadDoc = await Upload.create({
-      userId: req.user._id,
+      uploader: req.user._id,
       fileName: req.file.filename,
       originalName: req.file.originalname,
       mimeType: req.file.mimetype,
       size: req.file.size,
       zone: 'private',
+      url: `/uploads/${req.file.filename}`
     });
     res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName });
   } catch (err) {

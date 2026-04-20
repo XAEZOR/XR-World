@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import {
   Popover, Box, Avatar, Typography, Button, Divider, IconButton,
-  Menu, MenuItem, ListItemIcon, ListItemText, CircularProgress
+  Menu, MenuItem, ListItemIcon, ListItemText, CircularProgress,
+  Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select
 } from '@mui/material';
 import {
-  Person, ChatBubbleOutline, Block, VolumeOff,
+  Person, ChatBubbleOutline, Block, VolumeOff, AdminPanelSettings,
   WarningAmber, PersonAdd, PersonRemove, CheckCircle, HourglassEmpty, MoreVert
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
@@ -25,6 +26,8 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
   const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
   const [friendStatus, setFriendStatus] = useState(null); // null=loading, 0=none, 1=sent, 2=received, 3=friends
   const [friendLoading, setFriendLoading] = useState(false);
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [selectedRank, setSelectedRank] = useState(targetUser?.rank || 1);
 
   const open = Boolean(anchorEl);
 
@@ -254,7 +257,49 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
           <ListItemIcon><Block fontSize="small" sx={{ color: '#ef4444' }} /></ListItemIcon>
           <ListItemText>Ban completely</ListItemText>
         </MenuItem>
+        {user?.rank >= 9 && (
+          <MenuItem onClick={() => { setRoleDialogOpen(true); setActionMenuAnchor(null); }} sx={{ fontSize: '0.875rem' }}>
+            <ListItemIcon><AdminPanelSettings fontSize="small" sx={{ color: '#a78bfa' }} /></ListItemIcon>
+            <ListItemText>Change Role</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
+
+      {/* Role Change Dialog */}
+      <Dialog open={roleDialogOpen} onClose={() => setRoleDialogOpen(false)} PaperProps={{ sx: { background: '#18181b', border: '1px solid #27272a', width: 300 } }}>
+        <DialogTitle sx={{ fontWeight: 700, fontSize: '1rem', pb: 1 }}>Change Role</DialogTitle>
+        <DialogContent sx={{ pb: 1 }}>
+          <FormControl fullWidth size="small" sx={{ mt: 1 }}>
+            <InputLabel>Select Rank</InputLabel>
+            <Select value={selectedRank} label="Select Rank" onChange={(e) => setSelectedRank(e.target.value)}>
+              {Object.entries(RANK_LABELS).map(([val, label]) => {
+                const rankVal = Number(val);
+                // Users can only set ranks below their own rank
+                if (rankVal >= user?.rank) return null;
+                return <MenuItem key={val} value={rankVal}>{label} ({rankVal})</MenuItem>;
+              })}
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setRoleDialogOpen(false)} sx={{ color: 'text.secondary' }}>Cancel</Button>
+          <Button variant="contained"
+            sx={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}
+            onClick={async () => {
+              try {
+                await adminApi.setRank(targetId, selectedRank);
+                toast.success(`Role updated to ${RANK_LABELS[selectedRank]}`);
+                setRoleDialogOpen(false);
+                onClose();
+              } catch (err) {
+                toast.error(err.response?.data?.error || 'Failed to update role');
+              }
+            }}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }
