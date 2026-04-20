@@ -8,7 +8,7 @@ import {
   WarningAmber, PersonAdd, PersonRemove, CheckCircle, HourglassEmpty, MoreVert
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
-import { adminApi, friendApi } from '../api/client';
+import { adminApi, friendApi, userApi } from '../api/client';
 import toast from 'react-hot-toast';
 
 const RANK_LABELS = {
@@ -212,6 +212,23 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
             </Button>
           )}
           {friendButton()}
+          {!isSelf && (
+            <Button
+              fullWidth variant="outlined" color="error" startIcon={<Block />}
+              sx={{ justifyContent: 'flex-start', mt: 1 }}
+              onClick={async () => {
+                try {
+                  await userApi.addIgnore(targetId);
+                  toast.success('User ignored');
+                  onClose();
+                } catch (err) {
+                  toast.error('Failed to ignore user');
+                }
+              }}
+            >
+              Ignore
+            </Button>
+          )}
         </Box>
       </Popover>
 

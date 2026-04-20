@@ -30,9 +30,9 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
   const [editSection, setEditSection] = useState(null);
   const [form, setForm] = useState({
     username: '', mood: '', about: '', usernameColor: '#fafafa',
-    age: '', country: '', gender: 0,
+    age: '', country: '', gender: 0, email: '', privateMode: 0,
     currentPassword: '', newPassword: '', confirmPassword: '',
-    deletePassword: '',
+    deletePassword: '', emailPassword: '',
   });
   const [showPasswords, setShowPasswords] = useState({ current: false, newP: false, confirm: false });
   const [saving, setSaving] = useState(false);
@@ -41,6 +41,10 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
   // Friend state
   const [friendStatus, setFriendStatus] = useState(null);
   const [friendLoading, setFriendLoading] = useState(false);
+  
+  // Lists state
+  const [friendsList, setFriendsList] = useState([]);
+  const [ignoresList, setIgnoresList] = useState([]);
 
   if (!user) return null;
 
@@ -98,6 +102,11 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
         toast.success('Password changed!');
         setEditSection(null);
         return;
+      } else if (editSection === 'email') {
+        await userApi.updateEmail(form.email, form.emailPassword);
+        toast.success('Email updated!');
+        setEditSection(null);
+        return;
       } else {
         const payloadMap = {
           mood: { mood: form.mood },
@@ -106,6 +115,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           age: { age: Number(form.age) },
           country: { country: form.country.slice(0, 2).toUpperCase() },
           gender: { gender: Number(form.gender) },
+          privacy: { privateMode: Number(form.privateMode) },
         };
         const payload = payloadMap[editSection];
         if (payload) await userApi.updateProfile(payload);
@@ -239,6 +249,116 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           </Button>
           <Button variant="outlined" onClick={back} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Cancel</Button>
         </Box>
+      </Box>
+    );
+
+    if (editSection === 'email') return (
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+          <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>Change Email Address</Typography>
+        </Box>
+        <TextField fullWidth size="small" label="New Email Address" type="email"
+          value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} sx={{ mb: 1.5 }} />
+        <TextField fullWidth size="small" label="Current Password" type={showPasswords.current ? 'text' : 'password'}
+          value={form.emailPassword} onChange={(e) => setForm({ ...form, emailPassword: e.target.value })} sx={{ mb: 1.5 }}
+          InputProps={{ endAdornment: (
+            <IconButton onClick={() => setShowPasswords(s => ({ ...s, current: !s.current }))} size="small">
+              {showPasswords.current ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}
+            </IconButton>
+          ) }}
+        />
+        <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+          <Button variant="contained" disabled={saving || !form.email || !form.emailPassword} onClick={handleSave} sx={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
+            {saving ? <CircularProgress size={18} color="inherit" /> : 'Update Email'}
+          </Button>
+          <Button variant="outlined" onClick={back} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Cancel</Button>
+        </Box>
+      </Box>
+    );
+
+    if (editSection === 'privacy') return (
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+          <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>Privacy Settings</Typography>
+        </Box>
+        <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+          <InputLabel>Who can message me?</InputLabel>
+          <Select value={form.privateMode} label="Who can message me?" onChange={(e) => setForm({ ...form, privateMode: e.target.value })}>
+            <MenuItem value={0}>Everyone</MenuItem>
+            <MenuItem value={1}>Friends Only</MenuItem>
+            <MenuItem value={2}>Nobody</MenuItem>
+          </Select>
+        </FormControl>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button variant="contained" disabled={saving} onClick={handleSave} sx={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
+            {saving ? <CircularProgress size={18} color="inherit" /> : 'Save'}
+          </Button>
+          <Button variant="outlined" onClick={back} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Cancel</Button>
+        </Box>
+      </Box>
+    );
+
+    if (editSection === 'friends') return (
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+          <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>Manage Friends</Typography>
+        </Box>
+        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid #27272a', borderRadius: 1 }}>
+          {friendsList.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>You have no friends yet.</Typography>
+          ) : (
+            friendsList.map(f => (
+              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid #27272a' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{f.username?.[0]}</Avatar>
+                  <Typography variant="body2" fontWeight={600}>{f.username}</Typography>
+                </Box>
+                <Button size="small" color="error" variant="outlined"
+                  onClick={async () => {
+                    if (confirm(`Remove ${f.username} from friends?`)) {
+                      await friendApi.removeFriend(f._id);
+                      setFriendsList(friendsList.filter(fr => fr._id !== f._id));
+                      toast.success('Friend removed');
+                    }
+                  }}>Remove</Button>
+              </Box>
+            ))
+          )}
+        </Box>
+        <Button variant="outlined" onClick={back} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Back</Button>
+      </Box>
+    );
+
+    if (editSection === 'ignores') return (
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+          <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>Manage Ignores</Typography>
+        </Box>
+        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid #27272a', borderRadius: 1 }}>
+          {ignoresList.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>You are not ignoring anyone.</Typography>
+          ) : (
+            ignoresList.map(u => (
+              <Box key={u._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid #27272a' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{u.username?.[0]}</Avatar>
+                  <Typography variant="body2" fontWeight={600}>{u.username}</Typography>
+                </Box>
+                <Button size="small" color="primary" variant="outlined"
+                  onClick={async () => {
+                    await userApi.removeIgnore(u._id);
+                    setIgnoresList(ignoresList.filter(ig => ig._id !== u._id));
+                    toast.success('User unignored');
+                  }}>Unignore</Button>
+              </Box>
+            ))
+          )}
+        </Box>
+        <Button variant="outlined" onClick={back} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Back</Button>
       </Box>
     );
 
@@ -445,10 +565,10 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
               <Grid item xs={12} md={6}>
                 <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ px: 1.5, pt: 1, pb: 0.5, display: 'block', letterSpacing: 1, fontSize: '0.6rem', textTransform: 'uppercase' }}>ACCOUNT</Typography>
                 <ActionItem icon={<Key />} label="Change Password" onClick={() => setEditSection('password')} />
-                <ActionItem icon={<Email />} label="Email Address" sub={isSelf ? user.email : ''} />
-                <ActionItem icon={<PrivacyTip />} label="Privacy Settings" />
-                <ActionItem icon={<People />} label="Manage Friends" />
-                <ActionItem icon={<Lock />} label="Manage Ignores" />
+                <ActionItem icon={<Email />} label="Email Address" sub={isSelf ? user.email : ''} onClick={isSelf ? () => { setForm(f => ({ ...f, email: user.email || '', emailPassword: '' })); setEditSection('email'); } : undefined} />
+                <ActionItem icon={<PrivacyTip />} label="Privacy Settings" onClick={isSelf ? () => { setForm(f => ({ ...f, privateMode: user.privateMode || 0 })); setEditSection('privacy'); } : undefined} />
+                <ActionItem icon={<People />} label="Manage Friends" onClick={isSelf ? async () => { try { const res = await friendApi.getFriends(); setFriendsList(res.data.friends || []); setEditSection('friends'); } catch { toast.error('Failed to load friends'); } } : undefined} />
+                <ActionItem icon={<Lock />} label="Manage Ignores" onClick={isSelf ? async () => { try { const res = await userApi.getIgnores(); setIgnoresList(res.data.ignored || []); setEditSection('ignores'); } catch { toast.error('Failed to load ignores'); } } : undefined} />
                 {isSelf && (
                   <ActionItem icon={<Delete />} label="Delete Account" color="#ef4444"
                     onClick={() => { setForm(f => ({ ...f, deletePassword: '' })); setDeleteConfirm(false); setEditSection('deleteAccount'); }} />

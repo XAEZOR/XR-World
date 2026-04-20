@@ -201,3 +201,67 @@ export const deleteAccount = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+/**
+ * Update Email
+ */
+export const updateEmail = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+    
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) return res.status(400).json({ error: 'Incorrect password' });
+
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing && existing._id.toString() !== user._id.toString()) 
+      return res.status(400).json({ error: 'Email already in use' });
+
+    user.email = email.toLowerCase();
+    await user.save();
+    res.json({ user: user.toPublicJSON() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Ignore System
+ */
+export const ignoreUser = async (req, res) => {
+  try {
+    const { targetId } = req.body;
+    if (targetId === req.user._id.toString()) return res.status(400).json({ error: 'Cannot ignore yourself' });
+    
+    const user = await User.findById(req.user._id);
+    if (!user.ignoredUsers.includes(targetId)) {
+      user.ignoredUsers.push(targetId);
+      await user.save();
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const unignoreUser = async (req, res) => {
+  try {
+    const { targetId } = req.params;
+    const user = await User.findById(req.user._id);
+    user.ignoredUsers = user.ignoredUsers.filter(id => id.toString() !== targetId);
+    await user.save();
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const getIgnoredUsers = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).populate('ignoredUsers', 'username avatar rank');
+    res.json({ ignored: user.ignoredUsers });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

@@ -4,7 +4,7 @@ import { getSocket } from '../hooks/useSocket';
 import {
   Box, List, ListItem, ListItemButton, ListItemText, ListItemAvatar,
   Avatar, Typography, TextField, IconButton, Badge, Chip, Tooltip,
-  Divider, CircularProgress, Button,
+  Divider, CircularProgress, Button, Tabs, Tab,
   Menu, MenuItem, Popover,
 } from '@mui/material';
 import {
@@ -18,10 +18,10 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
-import { useChatStore } from '../store/chatStore';
+import { useChatStore, usePrivateChatStore } from '../store/chatStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useSocket } from '../hooks/useSocket';
-import { roomApi, chatApi, userApi, notificationApi, friendApi } from '../api/client';
+import { roomApi, chatApi, userApi, notificationApi, friendApi, privateApi } from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import UserContextMenu from '../components/UserContextMenu';
 import MegaProfileModal from '../components/MegaProfileModal';
@@ -645,6 +645,116 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
         </Box>
       </Box>
     </Box>
+  );
+}
+
+// ─── DM Dropdown ────────────────────────────────────────────────────────────────
+function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
+  const { conversations, totalUnread } = usePrivateChatStore();
+  const [tab, setTab] = useState(0);
+  const [friends, setFriends] = useState([]);
+  const [inbox, setInbox] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!anchorEl) return;
+    setLoading(true);
+    Promise.all([
+      friendApi.getFriends().catch(() => ({ data: { friends: [] } })),
+      privateApi.getInbox().catch(() => ({ data: { conversations: [] } })),
+    ]).then(([fRes, iRes]) => {
+      setFriends(fRes.data.friends || []);
+      setInbox(iRes.data.conversations || []);
+    }).finally(() => setLoading(false));
+  }, [anchorEl]);
+
+  return (
+    <Popover
+      open={Boolean(anchorEl)} anchorEl={anchorEl} onClose={onClose}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      PaperProps={{ sx: { width: 320, maxHeight: 440, background: '#18181b', border: '1px solid #27272a', borderRadius: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column' } }}
+    >
+      <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid #27272a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="body2" fontWeight={700}>Messages</Typography>
+        {totalUnread > 0 && <Chip label={`${totalUnread} unread`} size="small" sx={{ background: '#6366f122', color: '#6366f1', fontSize: '0.65rem' }} />}
+      </Box>
+      <Box sx={{ borderBottom: '1px solid #27272a' }}>
+        <Tabs value={tab} onChange={(_, v) => setTab(v)}
+          sx={{ minHeight: 36, '.MuiTab-root': { minHeight: 36, fontSize: '0.75rem', textTransform: 'none' }, '.MuiTabs-indicator': { background: '#6366f1' } }}>
+          <Tab label={`Friends (${friends.length})`} />
+          <Tab label={`Recent (${inbox.length})`} />
+        </Tabs>
+      </Box>
+      <Box sx={{ flex: 1, overflowY: 'auto' }}>
+        {loading ? (
+          <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} /></Box>
+        ) : tab === 0 ? (
+          friends.length === 0 ? (
+            <Box sx={{ p: 3, textAlign: 'center' }}>
+              <Typography variant="caption" color="text.secondary">No friends yet. Add someone!</Typography>
+            </Box>
+          ) : friends.map((f) => {
+            const rankInfo = getRankInfo(f.rank);
+            // Check if there are unread messages from this friend
+            const friendId = f._id?.toString();
+            const convUnread = conversations[friendId]?.unread || 0;
+            return (
+              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: '#27272a' } }}
+                onClick={() => onOpenConversation(f)}>
+                <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined}
+                  sx={{ width: 34, height: 34, border: `2px solid ${rankInfo.color}55`, cursor: 'pointer' }}
+                  onClick={(e) => { e.stopPropagation(); onOpenProfile(f); }}>
+                  {f.username?.[0]?.toUpperCase()}
+                </Avatar>
+                <Box flex={1} minWidth={0}>
+                  <Typography variant="body2" fontWeight={600} sx={{ color: rankInfo.color, fontSize: '0.8rem' }} noWrap>
+                    {rankInfo.emoji} {f.username}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>{rankInfo.label}</Typography>
+                </Box>
+                {convUnread > 0 && (
+                  <Badge badgeContent={convUnread} color="error" max={99}
+                    sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />
+                )}
+              </Box>
+            );
+          })
+        ) : (
+          inbox.length === 0 ? (
+            <Box sx={{ p: 3, textAlign: 'center' }}>
+              <Typography variant="caption" color="text.secondary">No recent messages.</Typography>
+            </Box>
+          ) : inbox.map((conv) => {
+            const p = conv.partner;
+            const rankInfo = getRankInfo(p?.rank);
+            return (
+              <Box key={conv.partnerId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: '#27272a' } }}
+                onClick={() => onOpenConversation({ ...p, _id: conv.partnerId })}>
+                <Badge badgeContent={conv.unreadCount || 0} color="error" max={99}>
+                  <Avatar src={p?.avatar ? `/uploads/${p.avatar}` : undefined}
+                    sx={{ width: 34, height: 34, border: `2px solid ${rankInfo.color}55` }}>
+                    {p?.username?.[0]?.toUpperCase()}
+                  </Avatar>
+                </Badge>
+                <Box flex={1} minWidth={0}>
+                  <Typography variant="body2" fontWeight={conv.unreadCount > 0 ? 700 : 500}
+                    sx={{ color: rankInfo.color, fontSize: '0.8rem' }} noWrap>
+                    {rankInfo.emoji} {p?.username}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: '0.68rem', display: 'block' }}>
+                    {conv.lastMessage?.hasFile ? '📷 Image' : conv.lastMessage?.content}
+                  </Typography>
+                </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.6rem', flexShrink: 0 }}>
+                  {dayjs(conv.lastMessage?.createdAt).fromNow(true)}
+                </Typography>
+              </Box>
+            );
+          })
+        )}
+      </Box>
+    </Popover>
   );
 }
 

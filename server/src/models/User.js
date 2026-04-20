@@ -61,6 +61,8 @@ const userSchema = new mongoose.Schema(
     pcount:  { type: Number, default: 0 }, // unread private messages
     naction: { type: Number, default: 0 }, // unread notification counter
 
+    ignoredUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+
     // ── Settings ──────────────────────────────────────────────────────────────
     privateMode: { type: Number, default: 0, enum: [0, 1, 2, 3] },
     soundPrefs:  { type: String, default: '' },

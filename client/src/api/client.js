@@ -101,8 +101,12 @@ export const userApi = {
   uploadAvatar: (formData) => api.post('/users/me/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   uploadCover: (formData) => api.post('/users/me/cover', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   changePassword: (currentPassword, newPassword) => api.patch('/users/me/password', { currentPassword, newPassword }),
+  updateEmail: (email, password) => api.patch('/users/me/email', { email, password }),
   deleteAccount: (password) => api.delete('/users/me', { data: { password } }),
   getOnlineUsers: () => api.get('/users/online'),
+  getIgnores: () => api.get('/users/me/ignores'),
+  addIgnore: (targetId) => api.post('/users/me/ignores', { targetId }),
+  removeIgnore: (targetId) => api.delete(`/users/me/ignores/${targetId}`),
 };
 
 export const adminApi = {
