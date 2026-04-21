@@ -1,10 +1,16 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
+// In dev: Vite proxies /api → localhost:5000 (see vite.config.js)
+// In prod (Vercel): VITE_API_URL = https://your-app.onrender.com
+const BASE_URL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api`
+  : '/api';
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: BASE_URL,
   withCredentials: true,
-  timeout: 15000,
+  timeout: 30000,
 });
 
 // Attach access token to every request

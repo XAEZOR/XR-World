@@ -25,12 +25,24 @@ const app = express();
 
 // ─── Security ────────────────────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// Support multiple allowed origins (comma-separated in CLIENT_URL)
+const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim());
+
 app.use(cors({
-  origin: env.CLIENT_URL,
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, Render health checks)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+
+// Preflight for all routes
+app.options('*', cors());
 
 // ─── Logging ─────────────────────────────────────────────────────────────────
 if (env.NODE_ENV !== 'test') {
