@@ -152,3 +152,16 @@ export const notificationApi = {
   markAllRead: () => api.patch('/notifications/read-all'),
 };
 
+export const videoApi = {
+  getVideos: (filter = 'latest', page = 1, limit = 10) =>
+    api.get('/videos', { params: { filter, page, limit } }),
+  upload: (formData, onProgress) =>
+    api.post('/videos', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }),
+  toggleLike: (id) => api.post(`/videos/${id}/like`),
+  addComment: (id, content) => api.post(`/videos/${id}/comment`, { content }),
+  incrementView: (id) => api.post(`/videos/${id}/view`),
+  deleteVideo: (id) => api.delete(`/videos/${id}`),
+};

@@ -205,7 +205,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
 
       {/* Image */}
       {post.hasFile && post.fileId && (
-        <Box sx={{ width: '100%', maxHeight: 500, background: '#09090b', display: 'flex', justifyContent: 'center' }}>
+        <Box sx={{ width: '100%', maxHeight: 500, background: '#09090b', display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
           <img src={`/uploads/${post.fileId.fileName}`} alt="post content" style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }} />
         </Box>
       )}

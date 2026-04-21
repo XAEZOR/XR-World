@@ -41,7 +41,9 @@ const PlayIcon = (p) => <IconWrapper icon={HugeIcons.PlayIcon} {...p} />;
 const Book01Icon = (p) => <IconWrapper icon={HugeIcons.Book01Icon} {...p} />;
 const HelpCircleIcon = (p) => <IconWrapper icon={HugeIcons.HelpCircleIcon} {...p} />;
 const NewsIcon = (p) => <IconWrapper icon={HugeIcons.News01Icon} {...p} />;
+const ArrowUp01Icon = (p) => <IconWrapper icon={HugeIcons.ArrowUp01Icon} {...p} />;
 import FeedPage from './FeedPage';
+import ScrollPage from './ScrollPage';
 import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -1076,6 +1078,16 @@ export default function ChatPage() {
 
   // Modals state
   const [profileOpen, setProfileOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const scrollContainerRef = useRef(null);
+
+  const handleScroll = (e) => {
+    if (e.target.scrollTop > 400) {
+      setShowScrollTop(true);
+    } else {
+      setShowScrollTop(false);
+    }
+  };
   const [profileTarget, setProfileTarget] = useState(null);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [inboxTarget, setInboxTarget] = useState(null);
@@ -1237,13 +1249,15 @@ export default function ChatPage() {
         </Box>
 
         {/* Tab Content */}
-        <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 0 }}>
+        <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           {activeTab === 'home' && (
             currentRoom ? (
-              <Box sx={{ width: '100%', maxWidth: 680, flex: 1, display: 'flex', flexDirection: 'column', pt: 2, minHeight: 0 }}>
-                <MessageInput roomId={currentRoom._id} />
-                <MessageList roomId={currentRoom._id} onUserClick={handleUserClick} />
-                <TypingIndicator typingUsers={typingUsers} />
+              <Box sx={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, minHeight: 0 }}>
+                <Box sx={{ width: '100%', maxWidth: 680, flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                  <MessageInput roomId={currentRoom._id} />
+                  <MessageList roomId={currentRoom._id} onUserClick={handleUserClick} />
+                  <TypingIndicator typingUsers={typingUsers} />
+                </Box>
               </Box>
             ) : (
               <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 3 }}>
@@ -1256,8 +1270,36 @@ export default function ChatPage() {
             )
           )}
           {activeTab === 'wall' && (
-            <Box sx={{ width: '100%', flex: 1, overflowY: 'auto' }}>
-              <FeedPage onBack={() => setActiveTab('home')} />
+            <Box sx={{ width: '100%', flex: 1, position: 'relative', overflow: 'hidden' }}>
+              <Box 
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                sx={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+              >
+                <FeedPage onBack={() => setActiveTab('home')} />
+              </Box>
+              <AnimatePresence>
+                {showScrollTop && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20, scale: 0.8 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 20, scale: 0.8 }}
+                    style={{ position: 'absolute', bottom: 24, right: 24, zIndex: 10 }}
+                  >
+                    <IconButton 
+                      onClick={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                      sx={{ 
+                        background: 'var(--brand)', color: 'white', p: 1.5,
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+                        '&:hover': { background: 'var(--brand)', opacity: 0.9, transform: 'translateY(-2px)' },
+                        transition: '0.2s'
+                      }}
+                    >
+                      <ArrowUp01Icon size={24} />
+                    </IconButton>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </Box>
           )}
           {activeTab === 'explore' && (
@@ -1267,8 +1309,13 @@ export default function ChatPage() {
               <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.5 }}>Coming soon</Typography>
             </Box>
           )}
+          {activeTab === 'scroll' && (
+            <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+              <ScrollPage />
+            </Box>
+          )}
           {activeTab === 'profile' && (
-            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
               <UserCircleIcon size={48} style={{ color: 'var(--text-secondary)', opacity: 0.3 }} />
               <Typography variant="h6" color="text.secondary">Your Profile</Typography>
               <Button variant="outlined" onClick={() => setProfileOpen(true)}
