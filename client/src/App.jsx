@@ -22,14 +22,21 @@ function AuthRoute({ children }) {
   return children;
 }
 
+import { useThemeStore } from './store/themeStore';
+
 export default function App() {
   const { hydrate } = useAuthStore();
   const { disconnect } = useSocket();
+  const { theme } = useThemeStore();
 
   useEffect(() => {
     hydrate();
     return () => disconnect();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   return (
     <Routes>

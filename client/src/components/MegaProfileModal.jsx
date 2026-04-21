@@ -11,6 +11,7 @@ import {
   Wc, Key, Visibility, VisibilityOff, Warning
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
+import { useThemeStore } from '../store/themeStore';
 import { userApi, friendApi } from '../api/client';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
@@ -20,6 +21,7 @@ const GENDER_LABELS = { 0: 'Not specified', 1: 'Male', 2: 'Female' };
 
 export default function MegaProfileModal({ open, onClose, targetUser }) {
   const { user, updateUser, logout } = useAuthStore();
+  const { theme, setTheme } = useThemeStore();
   const [tab, setTab] = useState(0);
   const [loadedProfile, setLoadedProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -153,7 +155,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
     try {
       if (friendStatus === 0) { await friendApi.sendRequest(targetId); setFriendStatus(1); toast.success('Friend request sent!'); }
       else if (friendStatus === 2) { await friendApi.respond(targetId, 'accept'); setFriendStatus(3); toast.success('You are now friends!'); }
-      else if (friendStatus === 3) { await friendApi.removeFriend(targetId); setFriendStatus(0); toast('Removed from friends', { style: { background: '#27272a', color: '#fafafa' } }); }
+      else if (friendStatus === 3) { await friendApi.removeFriend(targetId); setFriendStatus(0); toast('Removed from friends', { style: { background: 'var(--bg-700)', color: 'var(--text-primary)' } }); }
     } catch (err) { toast.error(err.response?.data?.error || 'Action failed'); }
     finally { setFriendLoading(false); }
   };
@@ -194,6 +196,27 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
     if (!editSection) return null;
 
     const back = () => setEditSection(null);
+
+    if (editSection === 'theme') return (
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+          <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>App Theme</Typography>
+        </Box>
+        <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+          <InputLabel>Select Theme</InputLabel>
+          <Select value={theme} label="Select Theme" onChange={(e) => {
+            setTheme(e.target.value);
+            toast.success('Theme applied!');
+          }}>
+            <MenuItem value="dark">Dark Theme</MenuItem>
+            <MenuItem value="light">Light Theme</MenuItem>
+            <MenuItem value="messenger">Messenger Theme</MenuItem>
+          </Select>
+        </FormControl>
+        <Button variant="outlined" onClick={back} sx={{ borderColor: 'var(--bg-600)', color: 'var(--text-secondary)' }}>Back</Button>
+      </Box>
+    );
 
     if (editSection === 'password') return (
       <Box>
@@ -306,12 +329,12 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
           <Typography variant="h6" fontWeight={700}>Manage Friends</Typography>
         </Box>
-        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid #27272a', borderRadius: 1 }}>
+        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid var(--border)', borderRadius: 1 }}>
           {friendsList.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>You have no friends yet.</Typography>
           ) : (
             friendsList.map(f => (
-              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid #27272a' }}>
+              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid var(--border)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{f.username?.[0]}</Avatar>
                   <Typography variant="body2" fontWeight={600}>{f.username}</Typography>
@@ -338,12 +361,12 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           <IconButton onClick={back} size="small"><Close sx={{ fontSize: 18 }} /></IconButton>
           <Typography variant="h6" fontWeight={700}>Manage Ignores</Typography>
         </Box>
-        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid #27272a', borderRadius: 1 }}>
+        <Box sx={{ maxHeight: 200, overflowY: 'auto', mb: 2, border: '1px solid var(--border)', borderRadius: 1 }}>
           {ignoresList.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>You are not ignoring anyone.</Typography>
           ) : (
             ignoresList.map(u => (
-              <Box key={u._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid #27272a' }}>
+              <Box key={u._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid var(--border)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{u.username?.[0]}</Avatar>
                   <Typography variant="body2" fontWeight={600}>{u.username}</Typography>
@@ -459,7 +482,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth
-      PaperProps={{ sx: { background: '#18181b', borderRadius: 2, overflow: 'hidden' } }}>
+      PaperProps={{ sx: { background: 'var(--bg-800)', color: 'var(--text-primary)', borderRadius: 2, overflow: 'hidden' } }}>
 
       <IconButton onClick={onClose} sx={{ position: 'absolute', top: 12, right: 12, zIndex: 10, color: 'white', background: 'rgba(0,0,0,0.4)', '&:hover': { background: 'rgba(0,0,0,0.7)' } }}>
         <Close />
@@ -488,7 +511,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
       <Box sx={{ px: 3, display: 'flex', alignItems: 'flex-end', mt: -7, mb: 2, gap: 2 }}>
         <Box sx={{ position: 'relative', flexShrink: 0 }}>
           <Avatar src={displayUser.avatar ? `/uploads/${displayUser.avatar}` : undefined}
-            sx={{ width: 96, height: 96, border: `4px solid ${rankInfo.color}`, background: '#3f3f46', fontSize: 34 }}>
+            sx={{ width: 96, height: 96, border: `4px solid ${rankInfo.color}`, background: 'var(--bg-600)', fontSize: 34 }}>
             {displayUser.username?.[0]?.toUpperCase()}
           </Avatar>
           {(isSelf || canEditOther) && (
@@ -520,9 +543,9 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
       </Box>
 
       {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: '#27272a' }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'var(--border)' }}>
         <Tabs value={tab} onChange={(e, v) => { setTab(v); setEditSection(null); }}
-          sx={{ '.MuiTab-root': { textTransform: 'none', fontWeight: 600, color: '#a1a1aa' }, '.Mui-selected': { color: 'white !important' }, '.MuiTabs-indicator': { background: '#6366f1' } }}>
+          sx={{ '.MuiTab-root': { textTransform: 'none', fontWeight: 600, color: 'var(--text-secondary)' }, '.Mui-selected': { color: 'var(--text-primary) !important' }, '.MuiTabs-indicator': { background: 'var(--brand)' } }}>
           <Tab label="Profile" />
           {(isSelf || canEditOther) && <Tab label="Edit Account" />}
         </Tabs>
@@ -542,8 +565,8 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
             </Grid>
             <Grid item xs={12} md={6}>
               <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 1, mb: 1, display: 'block' }}>ABOUT</Typography>
-              <Box sx={{ background: '#27272a', borderRadius: 2, p: 2, minHeight: 80 }}>
-                <Typography variant="body2" sx={{ color: displayUser.about ? '#e4e4e7' : '#52525b', fontStyle: displayUser.about ? 'normal' : 'italic', lineHeight: 1.7 }}>
+              <Box sx={{ background: 'var(--bg-700)', borderRadius: 2, p: 2, minHeight: 80 }}>
+                <Typography variant="body2" sx={{ color: displayUser.about ? 'var(--text-primary)' : 'var(--text-secondary)', fontStyle: displayUser.about ? 'normal' : 'italic', lineHeight: 1.7 }}>
                   {displayUser.about || 'Nothing written here yet...'}
                 </Typography>
               </Box>
@@ -564,6 +587,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
               </Grid>
               <Grid item xs={12} md={6}>
                 <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ px: 1.5, pt: 1, pb: 0.5, display: 'block', letterSpacing: 1, fontSize: '0.6rem', textTransform: 'uppercase' }}>ACCOUNT</Typography>
+                <ActionItem icon={<ColorLens />} label="App Theme" sub={theme} onClick={isSelf ? () => setEditSection('theme') : undefined} />
                 <ActionItem icon={<Key />} label="Change Password" onClick={() => setEditSection('password')} />
                 <ActionItem icon={<Email />} label="Email Address" sub={isSelf ? user.email : ''} onClick={isSelf ? () => { setForm(f => ({ ...f, email: user.email || '', emailPassword: '' })); setEditSection('email'); } : undefined} />
                 <ActionItem icon={<PrivacyTip />} label="Privacy Settings" onClick={isSelf ? () => { setForm(f => ({ ...f, privateMode: user.privateMode || 0 })); setEditSection('privacy'); } : undefined} />
@@ -582,15 +606,15 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
   );
 }
 
-function ActionItem({ icon, label, sub, color = '#e4e4e7', onClick }) {
+function ActionItem({ icon, label, sub, color = 'var(--text-primary)', onClick }) {
   return (
     <Box onClick={onClick} sx={{
       display: 'flex', alignItems: 'center', p: 1.5, gap: 1.5,
       cursor: onClick ? 'pointer' : 'default', borderRadius: 1.5, color,
       opacity: onClick ? 1 : 0.45,
-      '&:hover': onClick ? { background: '#27272a' } : {},
+      '&:hover': onClick ? { background: 'var(--bg-700)' } : {},
     }}>
-      <Box sx={{ color: color === '#e4e4e7' ? '#6366f1' : color, display: 'flex', flexShrink: 0 }}>{icon}</Box>
+      <Box sx={{ color: color === 'var(--text-primary)' ? 'var(--brand)' : color, display: 'flex', flexShrink: 0 }}>{icon}</Box>
       <Box flex={1} minWidth={0}>
         <Typography variant="body2" sx={{ fontWeight: 500, color }}>{label}</Typography>
         {sub && <Typography variant="caption" color="text.secondary" noWrap>{sub}</Typography>}

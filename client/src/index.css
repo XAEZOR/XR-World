@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root, [data-theme='dark'] {
   --bg-900: #0f0f11;
   --bg-800: #18181b;
   --bg-700: #27272a;
@@ -12,6 +12,30 @@
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --border: #27272a;
+}
+
+[data-theme='messenger'] {
+  --bg-900: #ffffff;
+  --bg-800: #ffffff;
+  --bg-700: #f0f2f5;
+  --bg-600: #e4e6eb;
+  --brand: #0084ff;
+  --brand-hover: #0073e6;
+  --text-primary: #050505;
+  --text-secondary: #65676b;
+  --border: #e4e6eb;
+}
+
+[data-theme='light'] {
+  --bg-900: #f4f4f5;
+  --bg-800: #ffffff;
+  --bg-700: #e4e4e7;
+  --bg-600: #d4d4d8;
+  --brand: #6366f1;
+  --brand-hover: #4f46e5;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --border: #e4e4e7;
 }
 
 * {
@@ -76,7 +100,7 @@ html, body, #root {
 
 /* Chat message styles */
 .chat-msg { transition: background 0.15s; }
-.chat-msg:hover { background: rgba(255,255,255,0.03); }
+.chat-msg:hover { background: var(--bg-700); }
 .chat-msg.action__message { opacity: 0.6; font-style: italic; font-size: 0.8rem; justify-content: center; }
 
 /* Rank colors — all tiers */

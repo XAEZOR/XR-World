@@ -117,110 +117,118 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       sx={{
-        display: 'flex', gap: 1.5, px: 2, py: 1, borderRadius: 1,
-        background: isOwn ? 'rgba(99,102,241,0.04)' : 'transparent',
-        borderBottom: '1px solid rgba(255,255,255,0.02)',
+        display: 'flex', gap: 1, px: 2, py: 1,
         position: 'relative',
-        flexDirection: 'column'
+        flexDirection: isOwn ? 'row-reverse' : 'row',
+        alignItems: 'flex-end',
       }}
     >
-      <Box sx={{ display: 'flex', gap: 1.5 }}>
-        <Avatar
-          src={msg.userId?.avatar ? `/uploads/${msg.userId.avatar}` : undefined}
-          sx={{ width: 34, height: 34, mt: 0.25, flexShrink: 0, fontSize: 14, cursor: 'pointer' }}
-          onClick={(e) => msg.onAvatarClick && msg.onAvatarClick(e, msg.userId)}
-        >
-          {msg.userId?.username?.[0]?.toUpperCase()}
-        </Avatar>
-        <Box flex={1} minWidth={0}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.2 }}>
-            <RankBadge rank={msg.userId?.rank} />
-            <Typography
-              variant="body2"
-              fontWeight={600}
-              sx={{ color: msg.userId?.usernameColor || rankInfo.color }}
-            >
+      <Avatar
+        src={msg.userId?.avatar ? `/uploads/${msg.userId.avatar}` : undefined}
+        sx={{ width: 28, height: 28, flexShrink: 0, fontSize: 12, cursor: 'pointer', mb: 0.5 }}
+        onClick={(e) => msg.onAvatarClick && msg.onAvatarClick(e, msg.userId)}
+      >
+        {msg.userId?.username?.[0]?.toUpperCase()}
+      </Avatar>
+      
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: isOwn ? 'flex-end' : 'flex-start', maxWidth: '75%' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.2 }}>
+          {!isOwn && <RankBadge rank={msg.userId?.rank} />}
+          {!isOwn && (
+            <Typography variant="caption" fontWeight={600} sx={{ color: msg.userId?.usernameColor || rankInfo.color }}>
               {rankInfo.emoji} {msg.userId?.username}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
-              {dayjs(msg.createdAt).format('HH:mm')}
-            </Typography>
-          </Box>
-          <Typography variant="body2" sx={{ wordBreak: 'break-word', lineHeight: 1.5, color: '#d4d4d8' }}>
+          )}
+          <Typography variant="caption" color="text.secondary" sx={{ ml: isOwn ? 0 : 0.5, fontSize: '0.65rem' }}>
+            {dayjs(msg.createdAt).format('HH:mm')}
+          </Typography>
+        </Box>
+        
+        <Box sx={{
+          background: isOwn ? 'var(--brand)' : 'var(--bg-700)',
+          color: isOwn ? '#fff' : 'var(--text-primary)',
+          px: 1.8, py: 1,
+          borderRadius: 2.5,
+          wordBreak: 'break-word',
+          borderBottomRightRadius: isOwn ? 4 : 20,
+          borderBottomLeftRadius: !isOwn ? 4 : 20,
+          boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+        }}>
+          <Typography variant="body2" sx={{ lineHeight: 1.4 }}>
             {msg.content}
           </Typography>
+        </Box>
           
-          {msg.hasFile && msg.fileId && (
-            <Box sx={{ mt: 1, borderRadius: 2, overflow: 'hidden', display: 'inline-block', maxWidth: '100%' }}>
-              <img src={`/uploads/${msg.fileId.fileName}`} alt="attachment" style={{ maxWidth: 300, maxHeight: 300, display: 'block', objectFit: 'contain', background: '#09090b' }} />
-            </Box>
-          )}
+        {msg.hasFile && msg.fileId && (
+          <Box sx={{ mt: 1, borderRadius: 2, overflow: 'hidden', display: 'inline-block', maxWidth: '100%' }}>
+            <img src={`/uploads/${msg.fileId.fileName}`} alt="attachment" style={{ maxWidth: 300, maxHeight: 300, display: 'block', objectFit: 'contain', background: 'var(--bg-800)' }} />
+          </Box>
+        )}
 
-          {/* Social Actions */}
-          <Box sx={{ display: 'flex', gap: 2, mt: 0.5 }}>
-            <Box
-              onClick={handleLike}
-              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: msg.likes?.includes(user?._id) ? '#f43f5e' : '#a1a1aa', '&:hover': { color: '#f43f5e' } }}
-            >
-              {msg.likes?.includes(user?._id) ? <Favorite sx={{ fontSize: 14 }} /> : <FavoriteBorder sx={{ fontSize: 14 }} />}
-              <Typography variant="caption" fontWeight={600}>{msg.likes?.length || 0}</Typography>
-            </Box>
-            <Box
-              onClick={() => setShowReplies(!showReplies)}
-              sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: '#a1a1aa', '&:hover': { color: 'white' } }}
-            >
-              <ChatBubbleOutline sx={{ fontSize: 14 }} />
-              <Typography variant="caption" fontWeight={600}>{msg.replies?.length || 0}</Typography>
+        {/* Social Actions */}
+        <Box sx={{ display: 'flex', gap: 2, mt: 0.5, justifyContent: isOwn ? 'flex-end' : 'flex-start' }}>
+          <Box
+            onClick={handleLike}
+            sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: msg.likes?.includes(user?._id) ? '#f43f5e' : 'var(--text-secondary)', '&:hover': { color: '#f43f5e' } }}
+          >
+            {msg.likes?.includes(user?._id) ? <Favorite sx={{ fontSize: 14 }} /> : <FavoriteBorder sx={{ fontSize: 14 }} />}
+            <Typography variant="caption" fontWeight={600}>{msg.likes?.length || 0}</Typography>
+          </Box>
+          <Box
+            onClick={() => setShowReplies(!showReplies)}
+            sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', color: 'var(--text-secondary)', '&:hover': { color: 'var(--text-primary)' } }}
+          >
+            <ChatBubbleOutline sx={{ fontSize: 14 }} />
+            <Typography variant="caption" fontWeight={600}>{msg.replies?.length || 0}</Typography>
+          </Box>
+        </Box>
+
+        {/* Thread Replies */}
+        {showReplies && (
+          <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1, width: '100%' }}>
+            {msg.replies?.map((reply, i) => {
+              const replyRank = getRankInfo(reply.author?.rank);
+              return (
+                <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, background: 'var(--bg-600)', borderRadius: 2 }}>
+                  <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 22, height: 22, fontSize: 10 }}>
+                    {reply.author?.username?.[0]?.toUpperCase()}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="caption" fontWeight={700} sx={{ color: replyRank.color }}>
+                      {replyRank.emoji} {reply.author?.username}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'var(--text-primary)', fontSize: '0.8rem', lineHeight: 1.3 }}>
+                      {reply.content}
+                    </Typography>
+                  </Box>
+                </Box>
+              );
+            })}
+            <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
+              <TextField
+                fullWidth size="small" placeholder="Reply..."
+                value={replyText} onChange={(e) => setReplyText(e.target.value)}
+                sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-600)', fontSize: '0.8rem', height: 32 } }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && replyText.trim()) {
+                    handleReply(replyText.trim());
+                    setReplyText('');
+                  }
+                }}
+              />
             </Box>
           </Box>
-
-          {/* Thread Replies */}
-          {showReplies && (
-            <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {msg.replies?.map((reply, i) => {
-                const replyRank = getRankInfo(reply.author?.rank);
-                return (
-                  <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 2 }}>
-                    <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 22, height: 22, fontSize: 10 }}>
-                      {reply.author?.username?.[0]?.toUpperCase()}
-                    </Avatar>
-                    <Box>
-                      <Typography variant="caption" fontWeight={700} sx={{ color: replyRank.color }}>
-                        {replyRank.emoji} {reply.author?.username}
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: '#d4d4d8', fontSize: '0.8rem', lineHeight: 1.3 }}>
-                        {reply.content}
-                      </Typography>
-                    </Box>
-                  </Box>
-                );
-              })}
-              <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                <TextField
-                  fullWidth size="small" placeholder="Reply..."
-                  value={replyText} onChange={(e) => setReplyText(e.target.value)}
-                  sx={{ '.MuiOutlinedInput-root': { background: '#27272a', fontSize: '0.8rem', height: 32 } }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && replyText.trim()) {
-                      handleReply(replyText.trim());
-                      setReplyText('');
-                    }
-                  }}
-                />
-              </Box>
-            </Box>
-          )}
-
-        </Box>
-        {hover && canDelete && (
-          <IconButton
-            size="small" onClick={() => onDelete(msg._id)}
-            sx={{ position: 'absolute', right: 8, top: 8, color: '#ef4444', opacity: 0.7, '&:hover': { opacity: 1 } }}
-          >
-            <Close sx={{ fontSize: 14 }} />
-          </IconButton>
         )}
+
       </Box>
+      {hover && canDelete && (
+        <IconButton
+          size="small" onClick={() => onDelete(msg._id)}
+          sx={{ position: 'absolute', [isOwn ? 'left' : 'right']: 8, top: 8, color: '#ef4444', opacity: 0.7, '&:hover': { opacity: 1 } }}
+        >
+          <Close sx={{ fontSize: 14 }} />
+        </IconButton>
+      )}
     </Box>
   );
 }
@@ -392,14 +400,14 @@ function MessageInput({ roomId }) {
       onSubmit={handleSend}
       sx={{
         display: 'flex', flexDirection: 'column', gap: 1, px: 2, py: 1.5,
-        background: '#1c1c1f',
-        borderTop: '1px solid #27272a',
+        background: 'var(--bg-800)',
+        borderTop: '1px solid var(--border)',
       }}
     >
       {file && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, background: '#27272a', borderRadius: 1, alignSelf: 'flex-start' }}>
-          <ImageIcon sx={{ fontSize: 16, color: '#a1a1aa' }} />
-          <Typography variant="caption" color="white">{file.name}</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, background: 'var(--bg-700)', borderRadius: 1, alignSelf: 'flex-start' }}>
+          <ImageIcon sx={{ fontSize: 16, color: 'var(--text-secondary)' }} />
+          <Typography variant="caption" color="var(--text-primary)">{file.name}</Typography>
           <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#ef4444' }}><Close sx={{ fontSize: 14 }}/></IconButton>
         </Box>
       )}
@@ -421,9 +429,10 @@ function MessageInput({ roomId }) {
           size="small"
           sx={{
             '& .MuiOutlinedInput-root': {
-              borderRadius: 2,
-              background: '#27272a',
+              borderRadius: 4,
+              background: 'var(--bg-700)',
               fontSize: '0.875rem',
+              color: 'var(--text-primary)'
             },
           }}
         />
@@ -476,8 +485,8 @@ function RoomList({ onJoin }) {
               onClick={() => onJoin(room)}
               sx={{
                 mx: 1, borderRadius: 1.5, mb: 0.2,
-                '&.Mui-selected': { background: 'rgba(99,102,241,0.15)', '&:hover': { background: 'rgba(99,102,241,0.2)' } },
-                '&:hover': { background: 'rgba(255,255,255,0.04)' },
+                '&.Mui-selected': { background: 'var(--bg-700)', '&:hover': { background: 'var(--bg-600)' } },
+                '&:hover': { background: 'var(--bg-700)' },
               }}
             >
               <ListItemText
@@ -522,7 +531,7 @@ function UserPanel({ onUserClick }) {
     return (
       <Box
         onClick={(e) => onUserClick && onUserClick(e, u)}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, '&:hover': { background: 'rgba(255,255,255,0.05)' } }}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, '&:hover': { background: 'var(--bg-700)' } }}
       >
         <Box sx={{ position: 'relative', flexShrink: 0 }}>
           <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
@@ -544,7 +553,7 @@ function UserPanel({ onUserClick }) {
   };
 
   return (
-    <Box sx={{ width: 190, borderLeft: '1px solid #27272a', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', pb: 2 }}>
+    <Box sx={{ width: 190, borderLeft: '1px solid var(--border)', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', pb: 2 }}>
       {grouped.length === 0 && (
         <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, pt: 2, display: 'block', textAlign: 'center' }}>
           No users online
@@ -571,7 +580,7 @@ function UserPanel({ onUserClick }) {
             return (
               <Box key={u.userId}
                 onClick={(e) => onUserClick && onUserClick(e, u)}
-                sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, opacity: 0.38, '&:hover': { opacity: 0.6, background: 'rgba(255,255,255,0.03)' } }}>
+                sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, opacity: 0.38, '&:hover': { opacity: 0.6, background: 'var(--bg-700)' } }}>
                 <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
                   sx={{ width: 26, height: 26, fontSize: 10, filter: 'grayscale(100%)' }}>
                   {u.username?.[0]?.toUpperCase()}
@@ -623,7 +632,7 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
         component="form"
         onSubmit={handleSubmit}
         sx={{
-          background: '#18181b', border: '1px solid #27272a', borderRadius: 2,
+          background: 'var(--bg-800)', border: '1px solid var(--border)', borderRadius: 2,
           p: 3, width: '100%', maxWidth: 400,
         }}
       >
@@ -635,7 +644,7 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
         <TextField fullWidth label="Password (optional)" type="password" size="small" sx={{ mb: 2 }}
           value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-          <Button fullWidth variant="outlined" onClick={onClose} sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>
+          <Button fullWidth variant="outlined" onClick={onClose} sx={{ borderColor: 'var(--bg-600)', color: 'text.secondary' }}>
             Cancel
           </Button>
           <Button type="submit" fullWidth variant="contained" disabled={loading}
@@ -673,13 +682,13 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
       open={Boolean(anchorEl)} anchorEl={anchorEl} onClose={onClose}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      PaperProps={{ sx: { width: 320, maxHeight: 440, background: '#18181b', border: '1px solid #27272a', borderRadius: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column' } }}
+      PaperProps={{ sx: { width: 320, maxHeight: 440, background: 'var(--bg-800)', border: '1px solid var(--border)', borderRadius: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column' } }}
     >
-      <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid #27272a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="body2" fontWeight={700}>Messages</Typography>
+      <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="body2" fontWeight={700} color="var(--text-primary)">Messages</Typography>
         {totalUnread > 0 && <Chip label={`${totalUnread} unread`} size="small" sx={{ background: '#6366f122', color: '#6366f1', fontSize: '0.65rem' }} />}
       </Box>
-      <Box sx={{ borderBottom: '1px solid #27272a' }}>
+      <Box sx={{ borderBottom: '1px solid var(--border)' }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)}
           sx={{ minHeight: 36, '.MuiTab-root': { minHeight: 36, fontSize: '0.75rem', textTransform: 'none' }, '.MuiTabs-indicator': { background: '#6366f1' } }}>
           <Tab label={`Friends (${friends.length})`} />
@@ -700,7 +709,7 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
             const friendId = f._id?.toString();
             const convUnread = conversations[friendId]?.unread || 0;
             return (
-              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: '#27272a' } }}
+              <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: 'var(--bg-700)' } }}
                 onClick={() => onOpenConversation(f)}>
                 <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined}
                   sx={{ width: 34, height: 34, border: `2px solid ${rankInfo.color}55`, cursor: 'pointer' }}
@@ -729,7 +738,7 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
             const p = conv.partner;
             const rankInfo = getRankInfo(p?.rank);
             return (
-              <Box key={conv.partnerId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: '#27272a' } }}
+              <Box key={conv.partnerId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: 'var(--bg-700)' } }}
                 onClick={() => onOpenConversation({ ...p, _id: conv.partnerId })}>
                 <Badge badgeContent={conv.unreadCount || 0} color="error" max={99}>
                   <Avatar src={p?.avatar ? `/uploads/${p.avatar}` : undefined}
@@ -812,13 +821,13 @@ function NotificationDropdown({ anchorEl, onClose }) {
       PaperProps={{
         sx: {
           width: 340, maxHeight: 480,
-          background: '#18181b', border: '1px solid #27272a',
+          background: 'var(--bg-800)', border: '1px solid var(--border)',
           borderRadius: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column'
         }
       }}
     >
-      <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #27272a' }}>
-        <Typography fontWeight={700} variant="body1">Notifications</Typography>
+      <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)' }}>
+        <Typography fontWeight={700} variant="body1" color="var(--text-primary)">Notifications</Typography>
         {unreadCount > 0 && (
           <Tooltip title="Mark all read">
             <IconButton size="small" onClick={handleMarkAll} sx={{ color: '#6366f1' }}>
@@ -840,9 +849,9 @@ function NotificationDropdown({ anchorEl, onClose }) {
               key={notif._id}
               onClick={() => !notif.viewed && handleMarkRead(notif._id)}
               sx={{
-                px: 2, py: 1.5, cursor: 'pointer', borderBottom: '1px solid #1f1f23',
+                px: 2, py: 1.5, cursor: 'pointer', borderBottom: '1px solid var(--border)',
                 background: notif.viewed ? 'transparent' : 'rgba(99,102,241,0.07)',
-                '&:hover': { background: '#27272a' },
+                '&:hover': { background: 'var(--bg-700)' },
                 display: 'flex', gap: 1.5, alignItems: 'flex-start'
               }}
             >
@@ -851,7 +860,7 @@ function NotificationDropdown({ anchorEl, onClose }) {
                 {notif.notifier?.username?.[0]?.toUpperCase() || typeIcon(notif.type)}
               </Avatar>
               <Box flex={1} minWidth={0}>
-                <Typography variant="body2" fontWeight={notif.viewed ? 400 : 700} color={notif.viewed ? 'text.secondary' : 'white'}>
+                <Typography variant="body2" fontWeight={notif.viewed ? 400 : 700} color={notif.viewed ? 'text.secondary' : 'var(--text-primary)'}>
                   <strong>{notif.notifier?.username}</strong>{' '}
                   {notif.type === 'friend_request' && 'sent you a friend request'}
                   {notif.type === 'friend_accepted' && 'accepted your friend request'}
@@ -953,18 +962,18 @@ export default function ChatPage() {
   };
 
   return (
-    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#0f0f11' }}>
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-900)' }}>
       {/* ── Left Sidebar ──────────────────────────────────────────────────── */}
       <Box sx={{
         width: 220, flexShrink: 0,
-        background: '#111113', borderRight: '1px solid #27272a',
+        background: 'var(--bg-800)', borderRight: '1px solid var(--border)',
         display: 'flex', flexDirection: 'column',
       }}>
         {/* App header */}
         <Box sx={{
           px: 2, py: 1.5,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          borderBottom: '1px solid #27272a',
+          borderBottom: '1px solid var(--border)',
         }}>
           <Typography fontWeight={800} sx={{
             fontSize: '1rem',
@@ -1005,7 +1014,7 @@ export default function ChatPage() {
 
         {/* User footer */}
         <Box sx={{
-          px: 2, py: 1.5, borderTop: '1px solid #27272a',
+          px: 2, py: 1.5, borderTop: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', gap: 1,
         }}>
           <Avatar
@@ -1027,7 +1036,7 @@ export default function ChatPage() {
             anchorEl={userMenuAnchor}
             open={Boolean(userMenuAnchor)}
             onClose={() => setUserMenuAnchor(null)}
-            PaperProps={{ sx: { background: '#18181b', border: '1px solid #27272a', minWidth: 160 } }}
+            PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', minWidth: 160 } }}
           >
             {user?.rank >= 8 && (
               <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
@@ -1056,15 +1065,15 @@ export default function ChatPage() {
           <>
             {/* Chat header */}
             <Box sx={{
-              px: 2.5, py: 1.5, borderBottom: '1px solid #27272a',
-              display: 'flex', alignItems: 'center', gap: 1, background: '#141416',
+              px: 2.5, py: 1.5, borderBottom: '1px solid var(--border)',
+              display: 'flex', alignItems: 'center', gap: 1, background: 'var(--bg-800)',
             }}>
-              <Typography fontWeight={700} sx={{ fontSize: '0.95rem' }}>
+              <Typography fontWeight={700} sx={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                 # {currentRoom.name}
               </Typography>
               {currentRoom.description && (
                 <>
-                  <Box sx={{ width: 1, height: 16, background: '#27272a' }} />
+                  <Box sx={{ width: 1, height: 16, background: 'var(--border)' }} />
                   <Typography variant="caption" color="text.secondary" noWrap>
                     {currentRoom.description}
                   </Typography>
@@ -1100,7 +1109,7 @@ export default function ChatPage() {
           position: 'fixed', inset: 0, zIndex: 1400, display: 'flex',
           alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)',
         }}>
-          <Box sx={{ background: '#18181b', border: '1px solid #27272a', borderRadius: 2, p: 3, width: 320 }}>
+          <Box sx={{ background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 2, p: 3, width: 320 }}>
             <Typography variant="h6" fontWeight={700} mb={0.5}>Password Required</Typography>
             <Typography variant="body2" color="text.secondary" mb={2}>
               # {passwordPrompt.name} is password protected
