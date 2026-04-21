@@ -1,6 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { Box, Typography, Button, TextField, Avatar, IconButton, Divider, CircularProgress } from '@mui/material';
-import { Image as ImageIcon, Favorite, FavoriteBorder, Comment, ChatBubbleOutline, Delete } from '@mui/icons-material';
+import { HugeiconsIcon } from '@hugeicons/react';
+import * as HugeIcons from '@hugeicons/core-free-icons';
+
+const IconWrapper = ({ icon, size = 20, color, variant = 'stroke' }) => {
+  return <HugeiconsIcon icon={icon} width={size} height={size} color={color} variant={variant} />;
+};
+
+const ImageIcon = (p) => <IconWrapper icon={HugeIcons.Image01Icon} {...p} />;
+const FavouriteIcon = (p) => <IconWrapper icon={HugeIcons.FavouriteIcon} {...p} />;
+const CommentIcon = (p) => <IconWrapper icon={HugeIcons.Comment01Icon} {...p} />;
+const DeleteIcon = (p) => <IconWrapper icon={HugeIcons.Delete02Icon} {...p} />;
+const ArrowLeftIcon = (p) => <IconWrapper icon={HugeIcons.ArrowLeft01Icon} {...p} />;
+import { motion } from 'framer-motion';
 import { newsApi } from '../api/client';
 import { useAuthStore } from '../store/authStore';
 import dayjs from 'dayjs';
@@ -9,7 +21,7 @@ import toast from 'react-hot-toast';
 
 dayjs.extend(relativeTime);
 
-export default function FeedPage() {
+export default function FeedPage({ onBack }) {
   const { user } = useAuthStore();
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
@@ -84,10 +96,17 @@ export default function FeedPage() {
 
   return (
     <Box sx={{ maxWidth: 680, mx: 'auto', py: 4, px: 2 }}>
-      <Typography variant="h5" fontWeight={800} mb={3}>Friends Wall</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+        {onBack && (
+          <IconButton onClick={onBack} sx={{ color: 'var(--text-secondary)', background: 'var(--bg-700)', '&:hover': { background: 'var(--bg-600)' } }}>
+            <ArrowLeftIcon size={18} />
+          </IconButton>
+        )}
+        <Typography variant="h5" fontWeight={800}>Friends Wall</Typography>
+      </Box>
 
       {/* Post Composer */}
-      <Box sx={{ background: '#18181b', p: 2, borderRadius: 2, border: '1px solid #27272a', mb: 4 }}>
+      <Box sx={{ background: 'var(--bg-800)', p: 2, borderRadius: 2, border: '1px solid var(--border)', mb: 4 }}>
         <Box sx={{ display: 'flex', gap: 2 }}>
           <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined}>
             {user?.username?.[0]?.toUpperCase()}
@@ -95,19 +114,19 @@ export default function FeedPage() {
           <TextField 
             fullWidth multiline minRows={2} placeholder={`What's on your mind, ${user?.username}?`}
             value={content} onChange={(e) => setContent(e.target.value)}
-            sx={{ '.MuiOutlinedInput-root': { background: '#27272a' } }}
+            sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-700)', color: 'var(--text-primary)' } }}
           />
         </Box>
         {file && (
           <Box sx={{ ml: 7, mt: 1 }}>
-             <Typography variant="caption" sx={{ background: '#3f3f46', px: 1, py: 0.5, borderRadius: 1 }}>
+             <Typography variant="caption" sx={{ background: 'var(--bg-600)', px: 1, py: 0.5, borderRadius: 1, color: 'var(--text-primary)' }}>
                Attached: {file.name}
              </Typography>
           </Box>
         )}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2, ml: 7 }}>
           <Button 
-            startIcon={<ImageIcon />} 
+            startIcon={<ImageIcon size={18} color="#a1a1aa" />} 
             onClick={() => fileInputRef.current?.click()}
             sx={{ color: '#a1a1aa', textTransform: 'none' }}
           >
@@ -155,11 +174,11 @@ export default function FeedPage() {
 function PostCard({ post, user, onLike, onDelete, onReply }) {
   const [replyText, setReplyText] = useState('');
   const [showReplies, setShowReplies] = useState(false);
-  const isLiked = post.likes?.includes(user?._id);
+  const isLiked = post.likes?.some(id => id.toString() === user?._id.toString());
   const canDelete = post.author?._id === user?._id || user?.rank >= 8;
 
   return (
-    <Box sx={{ background: '#18181b', borderRadius: 2, border: '1px solid #27272a', overflow: 'hidden' }}>
+    <Box sx={{ background: 'var(--bg-800)', borderRadius: 2, border: '1px solid var(--border)', overflow: 'hidden', color: 'var(--text-primary)' }}>
       
       {/* Header */}
       <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -172,7 +191,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
         </Box>
         {canDelete && (
           <IconButton size="small" onClick={onDelete} sx={{ color: '#f87171' }}>
-            <Delete fontSize="small" />
+            <DeleteIcon size={18} color="#f87171" />
           </IconButton>
         )}
       </Box>
@@ -191,21 +210,35 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
         </Box>
       )}
 
-      <Divider sx={{ borderColor: '#27272a', mt: post.hasFile ? 0 : 1 }} />
+      <Divider sx={{ borderColor: 'var(--border)', mt: post.hasFile ? 0 : 1 }} />
 
       {/* Action Bar */}
       <Box sx={{ display: 'flex', px: 2, py: 1, gap: 4 }}>
         <Button 
-          startIcon={isLiked ? <Favorite sx={{ color: '#f43f5e' }} /> : <FavoriteBorder />}
+          startIcon={
+            <motion.div
+              key={isLiked ? 'liked' : 'unliked'}
+              initial={{ scale: 0.7, opacity: 0.5 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+            >
+              {isLiked ? <FavouriteIcon size={20} variant="solid" color="#f43f5e" /> : <FavouriteIcon size={20} color="var(--text-secondary)" />}
+            </motion.div>
+          }
           onClick={onLike}
-          sx={{ color: isLiked ? '#f43f5e' : '#a1a1aa', textTransform: 'none' }}
+          sx={{ 
+            color: isLiked ? '#f43f5e' : 'var(--text-secondary)', 
+            textTransform: 'none',
+            fontWeight: isLiked ? 700 : 400,
+            transition: '0.2s'
+          }}
         >
           {post.likes?.length || 0} Likes
         </Button>
         <Button 
-          startIcon={<ChatBubbleOutline />}
+          startIcon={<CommentIcon size={18} color="var(--text-secondary)" />}
           onClick={() => setShowReplies(!showReplies)}
-          sx={{ color: '#a1a1aa', textTransform: 'none' }}
+          sx={{ color: 'var(--text-secondary)', textTransform: 'none' }}
         >
           {post.replies?.length || 0} Comments
         </Button>
@@ -213,13 +246,13 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
 
       {/* Replies */}
       {showReplies && (
-        <Box sx={{ background: '#09090b', p: 2 }}>
+        <Box sx={{ background: 'var(--bg-900)', p: 2 }}>
           {post.replies.map((reply, i) => (
             <Box key={i} sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
               <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 28, height: 28 }}>
                 {reply.author?.username?.[0]?.toUpperCase()}
               </Avatar>
-              <Box sx={{ background: '#27272a', px: 2, py: 1, borderRadius: 2 }}>
+              <Box sx={{ background: 'var(--bg-700)', px: 2, py: 1, borderRadius: 2, color: 'var(--text-primary)' }}>
                 <Typography variant="caption" fontWeight={700}>{reply.author?.username}</Typography>
                 <Typography variant="body2">{reply.content}</Typography>
               </Box>
@@ -230,7 +263,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
             <TextField 
               fullWidth size="small" placeholder="Write a comment..." 
               value={replyText} onChange={(e) => setReplyText(e.target.value)}
-              sx={{ '.MuiOutlinedInput-root': { background: '#27272a' } }}
+              sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-700)', color: 'var(--text-primary)' } }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && replyText.trim()) {
                   onReply(replyText);

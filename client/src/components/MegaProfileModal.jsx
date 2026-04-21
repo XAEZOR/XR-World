@@ -50,8 +50,8 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
 
   if (!user) return null;
 
-  const displayUser = loadedProfile || targetUser || user;
   const isSelf = !targetUser || (targetUser._id || targetUser.userId) === user._id;
+  const displayUser = isSelf ? user : (loadedProfile || targetUser);
   const canEditOther = !isSelf && user.rank >= 8 && user.rank > (displayUser.rank ?? 0);
 
   useEffect(() => {
@@ -85,9 +85,19 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
     formData.append('image', file);
     try {
       const res = type === 'avatar' ? await userApi.uploadAvatar(formData) : await userApi.uploadCover(formData);
-      updateUser(res.data.user);
-      toast.success(`${type} updated!`);
-    } catch { toast.error(`Failed to upload ${type}`); }
+      if (res.data?.user) {
+        updateUser(res.data.user);
+        if (loadedProfile && (loadedProfile._id === res.data.user._id)) {
+          setLoadedProfile(res.data.user);
+        }
+        toast.success(`${type} updated!`);
+      } else {
+        throw new Error('Invalid response from server');
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      toast.error(err.response?.data?.error || `Failed to upload ${type}`);
+    }
   };
 
   const handleSave = async () => {
@@ -204,14 +214,17 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           <Typography variant="h6" fontWeight={700}>App Theme</Typography>
         </Box>
         <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-          <InputLabel>Select Theme</InputLabel>
+          <InputLabel sx={{ color: 'var(--text-secondary)' }}>Select Theme</InputLabel>
           <Select value={theme} label="Select Theme" onChange={(e) => {
             setTheme(e.target.value);
             toast.success('Theme applied!');
-          }}>
+          }} sx={{ color: 'var(--text-primary)', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' } }}>
             <MenuItem value="dark">Dark Theme</MenuItem>
             <MenuItem value="light">Light Theme</MenuItem>
             <MenuItem value="messenger">Messenger Theme</MenuItem>
+            <MenuItem value="discord">Discord Theme</MenuItem>
+            <MenuItem value="whatsapp">WhatsApp Theme</MenuItem>
+            <MenuItem value="telegram">Telegram Theme</MenuItem>
           </Select>
         </FormControl>
         <Button variant="outlined" onClick={back} sx={{ borderColor: 'var(--bg-600)', color: 'var(--text-secondary)' }}>Back</Button>
@@ -228,9 +241,9 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           const labels = { current: 'Current Password', newP: 'New Password', confirm: 'Confirm New Password' };
           const fields = { current: 'currentPassword', newP: 'newPassword', confirm: 'confirmPassword' };
           return (
-            <TextField key={key} fullWidth size="small" label={labels[key]} type={showPasswords[key] ? 'text' : 'password'}
+            <TextField fullWidth size="small" label={labels[key]} type={showPasswords[key] ? 'text' : 'password'}
               value={form[fields[key]]} onChange={(e) => setForm({ ...form, [fields[key]]: e.target.value })}
-              sx={{ mb: 1.5 }}
+              sx={{ mb: 1.5, '& .MuiInputBase-input': { color: 'var(--text-primary)' }, '& .MuiInputLabel-root': { color: 'var(--text-secondary)' } }}
               InputProps={{ endAdornment: (
                 <IconButton onClick={() => setShowPasswords(s => ({ ...s, [key]: !s[key] }))} size="small">
                   {showPasswords[key] ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}
@@ -282,9 +295,11 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           <Typography variant="h6" fontWeight={700}>Change Email Address</Typography>
         </Box>
         <TextField fullWidth size="small" label="New Email Address" type="email"
-          value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} sx={{ mb: 1.5 }} />
+          value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} 
+          sx={{ mb: 1.5, '& .MuiInputBase-input': { color: 'var(--text-primary)' }, '& .MuiInputLabel-root': { color: 'var(--text-secondary)' } }} />
         <TextField fullWidth size="small" label="Current Password" type={showPasswords.current ? 'text' : 'password'}
-          value={form.emailPassword} onChange={(e) => setForm({ ...form, emailPassword: e.target.value })} sx={{ mb: 1.5 }}
+          value={form.emailPassword} onChange={(e) => setForm({ ...form, emailPassword: e.target.value })} 
+          sx={{ mb: 1.5, '& .MuiInputBase-input': { color: 'var(--text-primary)' }, '& .MuiInputLabel-root': { color: 'var(--text-secondary)' } }}
           InputProps={{ endAdornment: (
             <IconButton onClick={() => setShowPasswords(s => ({ ...s, current: !s.current }))} size="small">
               {showPasswords.current ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}
@@ -469,7 +484,8 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           <Typography variant="h6" fontWeight={700}>Edit {fieldLabels[editSection] || editSection}</Typography>
         </Box>
         <TextField fullWidth size="small" autoFocus value={form[editSection] || ''}
-          onChange={(e) => setForm({ ...form, [editSection]: e.target.value })} sx={{ mb: 2 }} />
+          onChange={(e) => setForm({ ...form, [editSection]: e.target.value })} 
+          sx={{ mb: 2, '& .MuiInputBase-input': { color: 'var(--text-primary)' } }} />
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="contained" disabled={saving} onClick={handleSave} sx={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
             {saving ? <CircularProgress size={18} color="inherit" /> : 'Save'}
@@ -508,8 +524,8 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
       </Box>
 
       {/* Avatar + Name */}
-      <Box sx={{ px: 3, display: 'flex', alignItems: 'flex-end', mt: -7, mb: 2, gap: 2 }}>
-        <Box sx={{ position: 'relative', flexShrink: 0 }}>
+      <Box sx={{ px: 3, display: 'flex', alignItems: 'flex-end', mb: 2, gap: 2, pt: 1 }}>
+        <Box sx={{ position: 'relative', flexShrink: 0, mt: -7 }}>
           <Avatar src={displayUser.avatar ? `/uploads/${displayUser.avatar}` : undefined}
             sx={{ width: 96, height: 96, border: `4px solid ${rankInfo.color}`, background: 'var(--bg-600)', fontSize: 34 }}>
             {displayUser.username?.[0]?.toUpperCase()}

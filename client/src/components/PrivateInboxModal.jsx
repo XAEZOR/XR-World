@@ -11,11 +11,13 @@ import { useSocket } from '../hooks/useSocket';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
+import { useThemeStore } from '../store/themeStore';
 
 export default function PrivateInboxModal({ open, onClose, initialTargetUser = null, onOpenProfile }) {
   const { user } = useAuthStore();
   const { conversations, privateTyping, setConversationMessages, markConvRead } = usePrivateChatStore();
   const { sendPrivate, sendPrivateTyping } = useSocket();
+  const { theme } = useThemeStore();
 
   const [view, setView] = useState('list');
   const [inboxList, setInboxList] = useState([]);
@@ -132,10 +134,10 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{ sx: { background: '#18181b', height: '82vh', display: 'flex', flexDirection: 'column', borderRadius: 2 } }}
+      PaperProps={{ sx: { background: 'var(--bg-800)', height: '82vh', display: 'flex', flexDirection: 'column', borderRadius: 2, color: 'var(--text-primary)' } }}
     >
       {/* Header */}
-      <Box sx={{ px: 2, py: 1.5, background: '#111113', display: 'flex', alignItems: 'center', gap: 1, borderBottom: '1px solid #27272a', flexShrink: 0 }}>
+      <Box sx={{ px: 2, py: 1.5, background: 'var(--bg-900)', display: 'flex', alignItems: 'center', gap: 1, borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
         {view === 'chat' ? (
           <>
             <IconButton onClick={loadInbox} size="small" sx={{ color: '#a1a1aa', mr: 0.5 }}>
@@ -163,7 +165,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
             </Box>
           </>
         ) : (
-          <Typography variant="subtitle1" fontWeight={700} color="white">💬 Private Inbox</Typography>
+          <Typography variant="subtitle1" fontWeight={700} color="var(--text-primary)">💬 Private Inbox</Typography>
         )}
         <IconButton onClick={onClose} size="small" sx={{ color: '#a1a1aa', ml: 'auto' }}>
           <Close sx={{ fontSize: 18 }} />
@@ -189,7 +191,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                     key={cov.partnerId}
                     button
                     onClick={() => openConversation({ ...cov.partner, _id: cov.partnerId })}
-                    sx={{ borderBottom: '1px solid #1f1f23', '&:hover': { background: '#27272a' }, py: 1.5 }}
+                    sx={{ borderBottom: '1px solid var(--border)', '&:hover': { background: 'var(--bg-700)' }, py: 1.5 }}
                   >
                     <ListItemAvatar>
                       <Badge color="error" badgeContent={cov.unreadCount} max={99}>
@@ -270,9 +272,14 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                         <Box sx={{
                           px: 1.5, py: 1, borderRadius: isOwn ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                           background: isOwn
-                            ? 'linear-gradient(135deg, #6366f1, #4f46e5)'
-                            : '#27272a',
-                          color: 'white', wordBreak: 'break-word',
+                            ? (theme === 'whatsapp' ? 'var(--bg-600)' : 'linear-gradient(135deg, #6366f1, #4f46e5)')
+                            : 'var(--bg-700)',
+                          color: isOwn
+                            ? (theme === 'whatsapp' ? 'var(--text-primary)' : 'white')
+                            : 'var(--text-primary)',
+                          wordBreak: 'break-word',
+                          border: theme === 'whatsapp' ? '1px solid rgba(0,0,0,0.05)' : 'none',
+                          boxShadow: theme === 'whatsapp' ? '0 1px 0.5px rgba(0,0,0,0.13)' : 'none'
                         }}>
                           <Typography variant="body2" sx={{ fontSize: '0.875rem', lineHeight: 1.5 }}>
                             {msg.content}
@@ -309,9 +316,9 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
 
           {/* Image preview */}
           {file && (
-            <Box sx={{ px: 2, py: 0.5, display: 'flex', alignItems: 'center', gap: 1, background: '#111113', borderTop: '1px solid #27272a' }}>
+            <Box sx={{ px: 2, py: 0.5, display: 'flex', alignItems: 'center', gap: 1, background: 'var(--bg-900)', borderTop: '1px solid var(--border)' }}>
               <ImageIcon sx={{ fontSize: 16, color: '#6366f1' }} />
-              <Typography variant="caption" color="white" sx={{ flex: 1 }} noWrap>{file.name}</Typography>
+              <Typography variant="caption" color="var(--text-primary)" sx={{ flex: 1 }} noWrap>{file.name}</Typography>
               <IconButton size="small" onClick={() => setFile(null)} sx={{ color: '#ef4444', p: 0.25 }}>
                 <Close sx={{ fontSize: 14 }} />
               </IconButton>
@@ -320,7 +327,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
 
           {/* Input */}
           <Box component="form" onSubmit={handleSend}
-            sx={{ p: 1.5, background: '#111113', borderTop: '1px solid #27272a', display: 'flex', gap: 1, alignItems: 'center', flexShrink: 0 }}>
+            sx={{ p: 1.5, background: 'var(--bg-900)', borderTop: '1px solid var(--border)', display: 'flex', gap: 1, alignItems: 'center', flexShrink: 0 }}>
             <Tooltip title="Send image">
               <IconButton size="small" onClick={() => fileInputRef.current?.click()}
                 sx={{ color: '#a1a1aa', '&:hover': { color: '#6366f1' } }}>
@@ -337,7 +344,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
               }}
               multiline maxRows={3}
-              sx={{ '.MuiOutlinedInput-root': { background: '#27272a', borderRadius: 2, fontSize: '0.875rem' } }}
+              sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-700)', borderRadius: 2, fontSize: '0.875rem', color: 'var(--text-primary)' } }}
             />
             <IconButton
               type="submit"

@@ -61,7 +61,8 @@ export const createPost = async (req, res) => {
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
         zone: 'wall',
-        uploader: req.user._id
+        uploader: req.user._id,
+        url: `/uploads/${req.file.filename}`
       });
       uploadId = up._id;
     }

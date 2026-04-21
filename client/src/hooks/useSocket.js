@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 // ── Module-level singleton ────────────────────────────────────────────────────
 let socket = null;
 let privateTypingTimers = {}; // fromUserId → timer
+let mountCount = 0; // Prevent multiple listener attachments
 
 export const getSocket = () => socket;
 
@@ -60,6 +61,7 @@ export const useSocket = () => {
   // KEY FIX: Using named functions so cleanup removes exactly these handlers,
   // preventing the StrictMode ghost-listener bug.
   useEffect(() => {
+    mountCount++;
     const sock = getOrCreateSocket(accessToken);
 
     // ── Connection ────────────────────────────────────────────────────────
@@ -184,37 +186,42 @@ export const useSocket = () => {
     };
 
     // ── Register all ──────────────────────────────────────────────────────
-    sock.on('connect',              onConnect);
-    sock.on('disconnect',           onDisconnect);
-    sock.on('connect_error',        onConnectError);
-    sock.on('new_message',          onNewMessage);
-    sock.on('message_deleted',      onMessageDeleted);
-    sock.on('message_updated',      onMessageUpdated);
-    sock.on('user_joined',          onUserJoined);
-    sock.on('user_left',            onUserLeft);
-    sock.on('user_status_change',   onUserStatusChange);
-    sock.on('new_private',          onNewPrivate);
-    sock.on('private_typing',       onPrivateTyping);
-    sock.on('new_notification',     onNewNotification);
-    sock.on('room_action',          onRoomAction);
-    sock.on('user_typing',          onUserTyping);
+    if (mountCount === 1) {
+      sock.on('connect',              onConnect);
+      sock.on('disconnect',           onDisconnect);
+      sock.on('connect_error',        onConnectError);
+      sock.on('new_message',          onNewMessage);
+      sock.on('message_deleted',      onMessageDeleted);
+      sock.on('message_updated',      onMessageUpdated);
+      sock.on('user_joined',          onUserJoined);
+      sock.on('user_left',            onUserLeft);
+      sock.on('user_status_change',   onUserStatusChange);
+      sock.on('new_private',          onNewPrivate);
+      sock.on('private_typing',       onPrivateTyping);
+      sock.on('new_notification',     onNewNotification);
+      sock.on('room_action',          onRoomAction);
+      sock.on('user_typing',          onUserTyping);
+    }
 
     // ── Cleanup: remove exactly these handlers ────────────────────────────
     return () => {
-      sock.off('connect',              onConnect);
-      sock.off('disconnect',           onDisconnect);
-      sock.off('connect_error',        onConnectError);
-      sock.off('new_message',          onNewMessage);
-      sock.off('message_deleted',      onMessageDeleted);
-      sock.off('message_updated',      onMessageUpdated);
-      sock.off('user_joined',          onUserJoined);
-      sock.off('user_left',            onUserLeft);
-      sock.off('user_status_change',   onUserStatusChange);
-      sock.off('new_private',          onNewPrivate);
-      sock.off('private_typing',       onPrivateTyping);
-      sock.off('new_notification',     onNewNotification);
-      sock.off('room_action',          onRoomAction);
-      sock.off('user_typing',          onUserTyping);
+      mountCount--;
+      if (mountCount === 0) {
+        sock.off('connect',              onConnect);
+        sock.off('disconnect',           onDisconnect);
+        sock.off('connect_error',        onConnectError);
+        sock.off('new_message',          onNewMessage);
+        sock.off('message_deleted',      onMessageDeleted);
+        sock.off('message_updated',      onMessageUpdated);
+        sock.off('user_joined',          onUserJoined);
+        sock.off('user_left',            onUserLeft);
+        sock.off('user_status_change',   onUserStatusChange);
+        sock.off('new_private',          onNewPrivate);
+        sock.off('private_typing',       onPrivateTyping);
+        sock.off('new_notification',     onNewNotification);
+        sock.off('room_action',          onRoomAction);
+        sock.off('user_typing',          onUserTyping);
+      }
     };
   }, [user?._id, accessToken]);
 

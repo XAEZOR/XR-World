@@ -98,7 +98,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
     if (isSelf) return null;
     if (friendStatus === null) return (
       <Button fullWidth variant="outlined" disabled startIcon={<CircularProgress size={14} />}
-        sx={{ justifyContent: 'flex-start', color: '#a1a1aa', borderColor: '#3f3f46' }}>
+        sx={{ justifyContent: 'flex-start', color: 'var(--text-secondary)', borderColor: 'var(--border)' }}>
         Loading...
       </Button>
     );
@@ -112,7 +112,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
     );
     if (friendStatus === 1) return (
       <Button fullWidth variant="outlined" startIcon={<HourglassEmpty />} disabled
-        sx={{ justifyContent: 'flex-start', color: '#a1a1aa', borderColor: '#3f3f46' }}>
+        sx={{ justifyContent: 'flex-start', color: 'var(--text-secondary)', borderColor: 'var(--border)' }}>
         Request Sent
       </Button>
     );
@@ -145,18 +145,19 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
         PaperProps={{
           sx: {
             width: 260,
-            background: '#18181b',
-            border: '1px solid #27272a',
+            background: 'var(--bg-800)',
+            border: '1px solid var(--border)',
             borderRadius: 2,
             boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)',
             mt: 0.5,
-            overflow: 'hidden'
+            overflow: 'hidden',
+            color: 'var(--text-primary)'
           }
         }}
       >
         {/* Header / Avatar block */}
         <Box sx={{
-          background: 'linear-gradient(to bottom, #1f2937, #18181b)',
+          background: 'linear-gradient(to bottom, var(--bg-700), var(--bg-800))',
           p: 2, textAlign: 'center', position: 'relative'
         }}>
           {canAct && (
@@ -171,7 +172,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
 
           <Avatar
             src={targetUser.avatar ? `/uploads/${targetUser.avatar}` : undefined}
-            sx={{ width: 64, height: 64, mx: 'auto', mb: 1, border: '2px solid #27272a' }}
+            sx={{ width: 64, height: 64, mx: 'auto', mb: 1, border: '2px solid var(--border)' }}
           >
             {targetUser.username?.[0]?.toUpperCase()}
           </Avatar>
@@ -194,13 +195,13 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
           </Box>
         </Box>
 
-        <Divider sx={{ borderColor: '#27272a' }} />
+        <Divider sx={{ borderColor: 'var(--border)' }} />
 
         {/* Action Buttons */}
         <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Button
             fullWidth variant="outlined" startIcon={<Person />}
-            sx={{ justifyContent: 'flex-start', color: '#e4e4e7', borderColor: '#3f3f46' }}
+            sx={{ justifyContent: 'flex-start', color: 'var(--text-primary)', borderColor: 'var(--border)', '&:hover': { background: 'var(--bg-700)' } }}
             onClick={() => { if (onOpenProfile) onOpenProfile(targetUser); onClose(); }}
           >
             View Profile
@@ -240,7 +241,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
         anchorEl={actionMenuAnchor}
         open={Boolean(actionMenuAnchor)}
         onClose={() => setActionMenuAnchor(null)}
-        PaperProps={{ sx: { background: '#27272a', border: '1px solid #3f3f46', minWidth: 160 } }}
+        PaperProps={{ sx: { background: 'var(--bg-700)', border: '1px solid var(--border)', minWidth: 160, color: 'var(--text-primary)' } }}
       >
         <Typography variant="caption" sx={{ px: 2, py: 0.5, color: '#9ca3af', fontWeight: 700 }}>
           MODERATION
@@ -266,7 +267,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
       </Menu>
 
       {/* Role Change Dialog */}
-      <Dialog open={roleDialogOpen} onClose={() => setRoleDialogOpen(false)} PaperProps={{ sx: { background: '#18181b', border: '1px solid #27272a', width: 300 } }}>
+      <Dialog open={roleDialogOpen} onClose={() => setRoleDialogOpen(false)} PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', width: 300, color: 'var(--text-primary)' } }}>
         <DialogTitle sx={{ fontWeight: 700, fontSize: '1rem', pb: 1 }}>Change Role</DialogTitle>
         <DialogContent sx={{ pb: 1 }}>
           <FormControl fullWidth size="small" sx={{ mt: 1 }}>

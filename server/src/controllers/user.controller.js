@@ -120,7 +120,7 @@ export const uploadAvatar = async (req, res) => {
 
     await Upload.create({
       fileName, originalName: req.file.originalname, mimeType: req.file.mimetype,
-      zone: 'avatar', uploader: user._id
+      zone: 'avatar', uploader: user._id, url: `/uploads/${fileName}`
     });
 
     res.json({ user: user.toPublicJSON() });
@@ -149,7 +149,7 @@ export const uploadCover = async (req, res) => {
 
     await Upload.create({
       fileName, originalName: req.file.originalname, mimeType: req.file.mimetype,
-      zone: 'cover', uploader: user._id
+      zone: 'cover', uploader: user._id, url: `/uploads/${fileName}`
     });
 
     res.json({ user: user.toPublicJSON() });

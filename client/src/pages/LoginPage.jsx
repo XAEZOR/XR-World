@@ -20,7 +20,7 @@ export default function LoginPage() {
       initial={{ opacity: 0, filter: 'blur(10px)', scale: 1.05 }}
       animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
       transition={{ duration: 1.5, ease: "easeOut" }}
-      className="flex items-center justify-center min-h-screen bg-[#0f0f11]"
+      className="flex items-center justify-center min-h-screen bg-[var(--bg-900)]"
       sx={{
         backgroundImage: `url(${background})`,
         backgroundSize: 'cover',
@@ -48,7 +48,7 @@ export default function LoginPage() {
           {/* Logo */}
           <Box sx={{ textAlign: 'center', mb: 3 }}>
             <img src="../../assets/images/logo.png" alt="XRworld" style={{ width: '100%', height: '90%' }} />
-            <Typography variant="body2" color="black" fontWeight={600} fontSize={28} mt={0.5}>
+            <Typography variant="body2" color="var(--text-primary)" fontWeight={600} fontSize={28} mt={0.5}>
               Sign in to your account
             </Typography>
           </Box>
@@ -72,9 +72,9 @@ export default function LoginPage() {
                   '&:hover fieldset': { borderColor: 'rgba(0, 0, 0, 0.4)' },
                   '&.Mui-focused fieldset': { borderColor: '#6366f1', borderWidth: '2px' },
                 },
-                '& .MuiInputBase-input': { color: 'black', fontSize: '16px', fontWeight: 500 },
-                '& .MuiInputLabel-root': { color: '#444', fontWeight: 500 },
-                '& .MuiInputLabel-root.Mui-focused': { color: '#6366f1' }
+                '& .MuiInputBase-input': { color: 'var(--text-primary)', fontSize: '16px', fontWeight: 500 },
+                '& .MuiInputLabel-root': { color: 'var(--text-secondary)', fontWeight: 500 },
+                '& .MuiInputLabel-root.Mui-focused': { color: 'var(--brand)' }
               }} required
             />
             <TextField
@@ -91,9 +91,9 @@ export default function LoginPage() {
                   '&:hover fieldset': { borderColor: 'rgba(0, 0, 0, 0.4)' },
                   '&.Mui-focused fieldset': { borderColor: '#6366f1', borderWidth: '2px' },
                 },
-                '& .MuiInputBase-input': { color: 'black', fontSize: '16px', fontWeight: 500 },
-                '& .MuiInputLabel-root': { color: '#444', fontWeight: 500 },
-                '& .MuiInputLabel-root.Mui-focused': { color: '#6366f1' }
+                '& .MuiInputBase-input': { color: 'var(--text-primary)', fontSize: '16px', fontWeight: 500 },
+                '& .MuiInputLabel-root': { color: 'var(--text-secondary)', fontWeight: 500 },
+                '& .MuiInputLabel-root.Mui-focused': { color: 'var(--brand)' }
               }} required
             />
             <Button
@@ -109,7 +109,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <Typography variant="body2" textAlign="center" fontSize={16} mt={1.5} color="black">
+          <Typography variant="body2" textAlign="center" fontSize={16} mt={1.5} color="var(--text-secondary)">
             No account?{' '}
             <Link to="/register" style={{ fontSize: "18px", color: '#2033e0ff', textDecoration: 'none', fontWeight: 500 }}>
               Register here

@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root, [data-theme='dark'] {
-  --bg-900: #0f0f11;
-  --bg-800: #18181b;
-  --bg-700: #27272a;
-  --bg-600: #3f3f46;
+  --bg-900: #000000;
+  --bg-800: #000000;
+  --bg-700: #050505;
+  --bg-600: #0f0f0f;
   --brand: #6366f1;
   --brand-hover: #818cf8;
-  --text-primary: #fafafa;
+  --text-primary: #ffffff;
   --text-secondary: #a1a1aa;
-  --border: #27272a;
+  --border: #121212;
 }
 
 [data-theme='messenger'] {
@@ -27,15 +27,52 @@
 }
 
 [data-theme='light'] {
-  --bg-900: #f4f4f5;
+  --bg-900: #f8fafc;
   --bg-800: #ffffff;
-  --bg-700: #e4e4e7;
-  --bg-600: #d4d4d8;
+  --bg-700: #f1f5f9;
+  --bg-600: #e2e8f0;
   --brand: #6366f1;
   --brand-hover: #4f46e5;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --border: #e4e4e7;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+}
+
+[data-theme='discord'] {
+  --bg-900: #313338;
+  --bg-800: #2b2d31;
+  --bg-700: #35373c;
+  --bg-600: #1e1f22;
+  --brand: #5865f2;
+  --brand-hover: #4752c4;
+  --text-primary: #f2f3f5;
+  --text-secondary: #b5bac1;
+  --border: #1e1f22;
+}
+
+[data-theme='whatsapp'] {
+  --bg-900: #efeae2;
+  --bg-800: #ffffff;
+  --bg-700: #f0f2f5;
+  --bg-600: #dcf8c6;
+  --brand: #25d366;
+  --brand-hover: #128c7e;
+  --text-primary: #111b21;
+  --text-secondary: #667781;
+  --border: #e9edef;
+  --wa-chat-bg: url('/assets/images/whatsapp.png');
+}
+
+[data-theme='telegram'] {
+  --bg-900: #1c242d;
+  --bg-800: #17212b;
+  --bg-700: #242f3d;
+  --bg-600: #2b3948;
+  --brand: #24a1de;
+  --brand-hover: #1d88bb;
+  --text-primary: #ffffff;
+  --text-secondary: #7f91a4;
+  --border: #0e161e;
 }
 
 * {

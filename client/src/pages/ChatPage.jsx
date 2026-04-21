@@ -2,18 +2,46 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { getRankInfo, RANK_GROUPS } from '../constants/ranks';
 import { getSocket } from '../hooks/useSocket';
 import {
-  Box, List, ListItem, ListItemButton, ListItemText, ListItemAvatar,
+  Box, List, ListItemButton, ListItemText,
   Avatar, Typography, TextField, IconButton, Badge, Chip, Tooltip,
   Divider, CircularProgress, Button, Tabs, Tab,
   Menu, MenuItem, Popover,
 } from '@mui/material';
-import {
-  Send, Add, Lock, Logout, AdminPanelSettings,
-  Menu as MenuIcon, Close, Settings,
-  FavoriteBorder, Favorite, ChatBubbleOutline, Image as ImageIcon,
-  Notifications, NotificationsNone, CheckCircle, PersonAdd, DoneAll,
-  Search, MoreHoriz,
-} from '@mui/icons-material';
+import { HugeiconsIcon } from '@hugeicons/react';
+import * as HugeIcons from '@hugeicons/core-free-icons';
+
+const IconWrapper = ({ icon, size, ...props }) => {
+  if (!icon) return null;
+  return <HugeiconsIcon icon={icon} width={size} height={size} {...props} />;
+};
+
+const Home01Icon = (p) => <IconWrapper icon={HugeIcons.Home01Icon} {...p} />;
+const GridIcon = (p) => <IconWrapper icon={HugeIcons.GridIcon} {...p} />;
+const UserCircleIcon = (p) => <IconWrapper icon={HugeIcons.UserCircleIcon} {...p} />;
+const Notification03Icon = (p) => <IconWrapper icon={HugeIcons.Notification03Icon} {...p} />;
+const Message01Icon = (p) => <IconWrapper icon={HugeIcons.Message01Icon} {...p} />;
+const UserAdd01Icon = (p) => <IconWrapper icon={HugeIcons.UserAdd01Icon} {...p} />;
+const PlusSignIcon = (p) => <IconWrapper icon={HugeIcons.PlusSignIcon} {...p} />;
+const SearchIcon = (p) => <IconWrapper icon={HugeIcons.SearchIcon} {...p} />;
+const Cancel01Icon = (p) => <IconWrapper icon={HugeIcons.Cancel01Icon} {...p} />;
+const HugeSendIcon = (p) => <IconWrapper icon={HugeIcons.SentIcon} {...p} />;
+const Image01Icon = (p) => <IconWrapper icon={HugeIcons.Image01Icon} {...p} />;
+const FavouriteIcon = (p) => <IconWrapper icon={HugeIcons.FavouriteIcon} {...p} />;
+const CommentIcon = (p) => <IconWrapper icon={HugeIcons.Comment01Icon} {...p} />;
+const MoreHorizontalIcon = (p) => <IconWrapper icon={HugeIcons.MoreHorizontalIcon} {...p} />;
+const CheckmarkCircle01Icon = (p) => <IconWrapper icon={HugeIcons.CheckmarkCircle01Icon} {...p} />;
+const UserIcon = (p) => <IconWrapper icon={HugeIcons.UserIcon} {...p} />;
+const LockPasswordIcon = (p) => <IconWrapper icon={HugeIcons.LockPasswordIcon} {...p} />;
+const CheckmarkBadge01Icon = (p) => <IconWrapper icon={HugeIcons.CheckmarkBadge01Icon} {...p} />;
+const Settings01Icon = (p) => <IconWrapper icon={HugeIcons.Settings01Icon} {...p} />;
+const Logout01Icon = (p) => <IconWrapper icon={HugeIcons.Logout01Icon} {...p} />;
+const Shield01Icon = (p) => <IconWrapper icon={HugeIcons.Shield01Icon} {...p} />;
+const MouseScroll01Icon = (p) => <IconWrapper icon={HugeIcons.MouseScroll01Icon} {...p} />;
+const PlayIcon = (p) => <IconWrapper icon={HugeIcons.PlayIcon} {...p} />;
+const Book01Icon = (p) => <IconWrapper icon={HugeIcons.Book01Icon} {...p} />;
+const HelpCircleIcon = (p) => <IconWrapper icon={HugeIcons.HelpCircleIcon} {...p} />;
+const NewsIcon = (p) => <IconWrapper icon={HugeIcons.News01Icon} {...p} />;
+import FeedPage from './FeedPage';
 import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -22,7 +50,7 @@ import { useAuthStore } from '../store/authStore';
 import { useChatStore, usePrivateChatStore } from '../store/chatStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useSocket } from '../hooks/useSocket';
-import { roomApi, chatApi, userApi, notificationApi, friendApi, privateApi } from '../api/client';
+import { roomApi, chatApi, notificationApi, friendApi, privateApi } from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import UserContextMenu from '../components/UserContextMenu';
 import MegaProfileModal from '../components/MegaProfileModal';
@@ -167,14 +195,14 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
       <Divider sx={{ mb: 1, borderColor: 'var(--border)' }} />
       <Box sx={{ display: 'flex', gap: 2 }}>
         <Button
-          startIcon={msg.likes?.includes(user?._id) ? <Favorite sx={{ color: '#f43f5e' }} /> : <FavoriteBorder />}
+          startIcon={<FavouriteIcon size={18} variant={msg.likes?.includes(user?._id) ? "solid" : "stroke"} style={{ color: msg.likes?.includes(user?._id) ? '#f43f5e' : 'inherit' }} />}
           onClick={handleLike}
           sx={{ flex: 1, color: msg.likes?.includes(user?._id) ? '#f43f5e' : 'var(--text-secondary)', textTransform: 'none', fontWeight: 600, '&:hover': { background: 'var(--bg-700)' } }}
         >
           Like {msg.likes?.length > 0 && `(${msg.likes.length})`}
         </Button>
         <Button
-          startIcon={<ChatBubbleOutline />}
+          startIcon={<CommentIcon size={18} />}
           onClick={() => setShowReplies(!showReplies)}
           sx={{ flex: 1, color: 'var(--text-secondary)', textTransform: 'none', fontWeight: 600, '&:hover': { background: 'var(--bg-700)' } }}
         >
@@ -211,7 +239,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
             <TextField
               fullWidth size="small" placeholder="Write a comment..."
               value={replyText} onChange={(e) => setReplyText(e.target.value)}
-              sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-700)', borderRadius: 5, fontSize: '0.8rem', '& fieldset': { border: 'none' } } }}
+              sx={{ '.MuiOutlinedInput-root': { background: 'var(--bg-700)', color: 'var(--text-primary)', borderRadius: 5, fontSize: '0.8rem', '& fieldset': { border: 'none' } } }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && replyText.trim()) {
                   handleReply(replyText.trim());
@@ -228,7 +256,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
           size="small" onClick={() => onDelete(msg._id)}
           sx={{ position: 'absolute', right: 8, top: 8, color: '#ef4444', opacity: 0.7, '&:hover': { opacity: 1 } }}
         >
-          <Close sx={{ fontSize: 14 }} />
+          <Cancel01Icon size={14} />
         </IconButton>
       )}
     </Box>
@@ -292,6 +320,7 @@ function MessageList({ roomId, onUserClick }) {
       onScroll={handleScroll}
       sx={{
         flex: 1,
+        minHeight: 0,
         overflowY: 'auto',
         overflowX: 'hidden',
         display: 'flex',
@@ -301,7 +330,10 @@ function MessageList({ roomId, onUserClick }) {
       }}
     >
       <AnimatePresence initial={false}>
-        {[...messages].reverse().map((msg) => (
+        {[...messages]
+          .reverse()
+          .filter(msg => msg.type !== 'action__message')
+          .map((msg) => (
           <motion.div
             key={msg._id}
             initial={{ opacity: 0, y: -10 }}
@@ -418,15 +450,16 @@ function MessageInput({ roomId }) {
               color: 'var(--text-primary)',
               '& fieldset': { border: 'none' }
             },
+            '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 }
           }}
         />
       </Box>
 
       {file && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, p: 1, background: 'var(--bg-700)', borderRadius: 1, alignSelf: 'flex-start' }}>
-          <ImageIcon sx={{ fontSize: 16, color: 'var(--text-secondary)' }} />
+          <Image01Icon size={16} style={{ color: 'var(--text-secondary)' }} />
           <Typography variant="caption" color="var(--text-primary)">{file.name}</Typography>
-          <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#ef4444' }}><Close sx={{ fontSize: 14 }}/></IconButton>
+          <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#ef4444' }}><Cancel01Icon size={14}/></IconButton>
         </Box>
       )}
 
@@ -435,7 +468,7 @@ function MessageInput({ roomId }) {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
-            startIcon={<ImageIcon sx={{ color: '#45bd62' }} />}
+            startIcon={<Image01Icon size={20} style={{ color: '#45bd62' }} />}
             onClick={() => fileInputRef.current?.click()}
             sx={{ textTransform: 'none', color: 'var(--text-secondary)', fontWeight: 600, '&:hover': { background: 'var(--bg-700)' } }}
           >
@@ -464,8 +497,9 @@ function MessageInput({ roomId }) {
 }
 
 // ─── Room List ──────────────────────────────────────────────────────────────────
-function RoomList({ onJoin }) {
+function RoomList({ onJoin, onCreateRoom }) {
   const [rooms, setRooms] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const { currentRoom } = useChatStore();
 
@@ -473,20 +507,45 @@ function RoomList({ onJoin }) {
     roomApi.list().then((r) => { setRooms(r.data.rooms); setLoading(false); });
   }, []);
 
+  const filteredRooms = rooms.filter(r => r.name.toLowerCase().includes(search.toLowerCase()));
+
   return (
-    <Box sx={{ flex: 1, overflowY: 'auto' }}>
+    <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 1 }}>
           ROOMS
         </Typography>
+        <Tooltip title="Create Room">
+          <motion.div whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }}>
+            <IconButton
+              size="small"
+              onClick={onCreateRoom}
+              sx={{ p: 0.6, color: 'var(--brand)', background: 'rgba(99,102,241,0.12)', borderRadius: 1.5,
+                '&:hover': { background: 'rgba(99,102,241,0.25)' } }}
+            >
+              <PlusSignIcon size={15} />
+            </IconButton>
+          </motion.div>
+        </Tooltip>
       </Box>
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 3 }}>
-          <CircularProgress size={20} />
-        </Box>
-      ) : (
-        <List dense disablePadding>
-          {rooms.map((room) => (
+
+      {/* Room Search Box */}
+      <Box sx={{ px: 2, mb: 1 }}>
+        <TextField
+          fullWidth size="small" placeholder="Search rooms..."
+          value={search} onChange={(e) => setSearch(e.target.value)}
+          sx={{ '& .MuiOutlinedInput-root': { borderRadius: 5, background: 'var(--bg-700)', fontSize: '0.85rem', color: 'var(--text-primary)', '& fieldset': { border: 'none' } }, '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 } }}
+        />
+      </Box>
+
+      <Box sx={{ flex: 1, overflowY: 'auto' }}>
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 3 }}>
+            <CircularProgress size={20} />
+          </Box>
+        ) : (
+          <List dense disablePadding>
+            {filteredRooms.map((room) => (
             <ListItemButton
               key={room._id}
               selected={currentRoom?._id === room._id}
@@ -503,7 +562,7 @@ function RoomList({ onJoin }) {
                     <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400}>
                       # {room.name}
                     </Typography>
-                    {room.hasPassword && <Lock sx={{ fontSize: 12, color: 'text.secondary' }} />}
+                    {room.hasPassword && <LockPasswordIcon size={12} style={{ color: 'var(--text-secondary)' }} />}
                   </Box>
                 }
                 secondary={room.description || undefined}
@@ -513,104 +572,186 @@ function RoomList({ onJoin }) {
           ))}
         </List>
       )}
+      </Box>
     </Box>
   );
 }
 
-// ─── User List Panel ───────────────────────────────────────────────────────────
-function UserPanel({ onUserClick }) {
-  const { userList, offlineUserList } = useChatStore();
-  const uniqueUsersMap = new Map();
-  userList.forEach((u) => uniqueUsersMap.set(u.userId, u));
-  const online = Array.from(uniqueUsersMap.values());
+// ─── Friends Panel ─────────────────────────────────────────────────────────────
+function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread, unreadCount }) {
+  const [friends, setFriends] = useState([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const [actionAnchor, setActionAnchor] = useState(null);
+  const [selectedFriend, setSelectedFriend] = useState(null);
 
-  // Group online users by rank tier
-  const grouped = RANK_GROUPS.map((grp) => ({
-    ...grp,
-    users: online.filter((u) => grp.ranks.includes(u.rank)),
-  })).filter((grp) => grp.users.length > 0);
+  useEffect(() => {
+    friendApi.getFriends()
+      .then((r) => setFriends(r.data.friends || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-  // Offline: from socket recentOffline response, exclude anyone who's online
-  const onlineIds = new Set(online.map((u) => u.userId?.toString()));
-  const offlineUsers = (offlineUserList || []).filter((u) => !onlineIds.has(u.userId?.toString()));
-
-  const UserRow = ({ u }) => {
-    const info = getRankInfo(u.rank);
-    return (
-      <Box
-        onClick={(e) => onUserClick && onUserClick(e, u)}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, '&:hover': { background: 'var(--bg-700)' } }}
-      >
-        <Box sx={{ position: 'relative', flexShrink: 0 }}>
-          <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
-            sx={{ width: 26, height: 26, fontSize: 10, border: `1px solid ${info.color}44` }}>
-            {u.username?.[0]?.toUpperCase()}
-          </Avatar>
-          <Box sx={{ position: 'absolute', bottom: -1, right: -1 }}>
-            <StatusDot status={u.status} />
-          </Box>
-        </Box>
-        <Box minWidth={0}>
-          <Typography variant="caption" noWrap
-            sx={{ display: 'block', fontWeight: 500, color: info.color, fontSize: '0.75rem' }}>
-            {info.emoji} {u.username}
-          </Typography>
-        </Box>
-      </Box>
-    );
+  const handleFriendClick = (e, friend) => {
+    setSelectedFriend(friend);
+    setActionAnchor(e.currentTarget);
   };
 
+  const filteredFriends = friends.filter(f => f.username.toLowerCase().includes(search.toLowerCase()));
+
   return (
-    <Box sx={{ width: { xs: 190, md: 280 }, background: 'transparent', overflowY: 'auto', flexShrink: 0, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', pt: 2, pb: 2 }}>
-      <Box sx={{ px: 2, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="body2" fontWeight={600} color="text.secondary">
-          Contacts
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <IconButton size="small" sx={{ p: 0.5 }}><Search sx={{ fontSize: 16, color: 'text.secondary' }}/></IconButton>
-          <IconButton size="small" sx={{ p: 0.5 }}><MoreHoriz sx={{ fontSize: 16, color: 'text.secondary' }}/></IconButton>
-        </Box>
+    <Box sx={{
+      width: { xs: 190, md: 260 }, flexShrink: 0,
+      display: { xs: 'none', lg: 'flex' }, flexDirection: 'column',
+      pt: 2, pb: 0, background: 'transparent',
+    }}>
+      {/* Header */}
+      <Box sx={{ px: 2, pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <UserAdd01Icon size={16} style={{ color: 'var(--brand)' }} />
+        <Typography variant="body2" fontWeight={700} color="var(--text-primary)">Friends</Typography>
       </Box>
 
-      {grouped.length === 0 && (
-        <Typography variant="caption" color="text.secondary" sx={{ px: 2, display: 'block' }}>
-          No users online
-        </Typography>
-      )}
-      {grouped.map((grp) => (
-        <Box key={grp.key}>
-          <Typography variant="caption" fontWeight={700} color="text.secondary"
-            sx={{ px: 2, pt: 1, pb: 0.5, display: 'block', letterSpacing: 0.5, fontSize: '0.65rem', textTransform: 'uppercase' }}>
-            {grp.label} — {grp.users.length}
-          </Typography>
-          {grp.users.map((u) => <UserRow key={u.socketId || u.userId} u={u} />)}
-        </Box>
-      ))}
+      {/* Search box for friends */}
+      <Box sx={{ px: 2, mb: 1.5 }}>
+        <TextField
+          fullWidth size="small" placeholder="Search friends..."
+          value={search} onChange={(e) => setSearch(e.target.value)}
+          sx={{ '& .MuiOutlinedInput-root': { borderRadius: 5, background: 'var(--bg-700)', fontSize: '0.85rem', color: 'var(--text-primary)', '& fieldset': { border: 'none' } }, '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 } }}
+        />
+      </Box>
 
-      {offlineUsers.length > 0 && (
-        <Box>
-          <Typography variant="caption" fontWeight={700} color="text.disabled"
-            sx={{ px: 1.5, pt: 1.5, pb: 0.5, display: 'block', letterSpacing: 0.8, fontSize: '0.6rem', textTransform: 'uppercase' }}>
-            OFFLINE — {offlineUsers.length}
-          </Typography>
-          {offlineUsers.map((u) => {
-            const info = getRankInfo(u.rank);
+      {/* Friends list */}
+      <Box sx={{ flex: 1, overflowY: 'auto', pb: 1 }}>
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 3 }}><CircularProgress size={18} /></Box>
+        ) : friends.length === 0 ? (
+          <Box sx={{ px: 2, py: 4, textAlign: 'center' }}>
+            <UserAdd01Icon size={28} style={{ color: 'var(--text-secondary)', marginBottom: 8, opacity: 0.5 }} />
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>No friends yet</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ opacity: 0.6, fontSize: '0.65rem' }}>Add people to see them here</Typography>
+          </Box>
+        ) : (
+          friends.map((f) => {
+            const info = getRankInfo(f.rank);
             return (
-              <Box key={u.userId}
-                onClick={(e) => onUserClick && onUserClick(e, u)}
-                sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 0.4, cursor: 'pointer', borderRadius: 1, mx: 0.5, opacity: 0.38, '&:hover': { opacity: 0.6, background: 'var(--bg-700)' } }}>
-                <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined}
-                  sx={{ width: 26, height: 26, fontSize: 10, filter: 'grayscale(100%)' }}>
-                  {u.username?.[0]?.toUpperCase()}
-                </Avatar>
-                <Typography variant="caption" noWrap sx={{ color: '#52525b', fontSize: '0.75rem' }}>
-                  {info.emoji} {u.username}
-                </Typography>
-              </Box>
+              <motion.div key={f._id} whileHover={{ x: 2 }}>
+                <Box
+                  onClick={(e) => handleFriendClick(e, f)}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 0.8, cursor: 'pointer', borderRadius: 1.5, mx: 0.5, transition: 'all 0.15s', '&:hover': { background: 'var(--bg-700)' } }}
+                >
+                  <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined}
+                    sx={{ width: 32, height: 32, fontSize: 13, border: `2px solid ${info.color}44` }}>
+                    {f.username?.[0]?.toUpperCase()}
+                  </Avatar>
+                  <Box minWidth={0}>
+                    <Typography variant="caption" noWrap sx={{ display: 'block', fontWeight: 600, color: info.color, fontSize: '0.78rem' }}>
+                      {info.emoji} {f.username}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.63rem' }}>{info.label}</Typography>
+                  </Box>
+                </Box>
+              </motion.div>
             );
-          })}
-        </Box>
-      )}
+          })
+        )}
+      </Box>
+
+      {/* Friend action popover */}
+      <Popover
+        open={Boolean(actionAnchor)} anchorEl={actionAnchor} onClose={() => setActionAnchor(null)}
+        anchorOrigin={{ vertical: 'center', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'center', horizontal: 'right' }}
+        PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', borderRadius: 2, p: 0.5, minWidth: 170, boxShadow: '0 8px 32px rgba(0,0,0,0.4)' } }}
+      >
+        {selectedFriend && (
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, borderBottom: '1px solid var(--border)' }}>
+              <Avatar src={selectedFriend.avatar ? `/uploads/${selectedFriend.avatar}` : undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
+                {selectedFriend.username?.[0]?.toUpperCase()}
+              </Avatar>
+              <Typography variant="body2" fontWeight={700} color="var(--text-primary)" noWrap>{selectedFriend.username}</Typography>
+            </Box>
+            <MenuItem onClick={() => { onUserClick && onUserClick({ currentTarget: actionAnchor }, selectedFriend); setActionAnchor(null); }} sx={{ fontSize: '0.82rem', gap: 1.5, py: 1, borderRadius: 1, mt: 0.5 }}>
+              <UserIcon size={15} style={{ color: 'var(--brand)' }} /> View Profile
+            </MenuItem>
+            <MenuItem onClick={() => { onOpenDm && onOpenDm(selectedFriend); setActionAnchor(null); }} sx={{ fontSize: '0.82rem', gap: 1.5, py: 1, borderRadius: 1 }}>
+              <Message01Icon size={15} style={{ color: '#22c55e' }} /> Send Message
+            </MenuItem>
+          </Box>
+        )}
+      </Popover>
+
+      {/* Action Buttons pinned at bottom */}
+      <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1, borderTop: '1px solid var(--border)' }}>
+        {(user?.rank >= 8) && (
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+            <Button
+              fullWidth onClick={() => navigate('/admin')}
+              sx={{
+                justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
+                background: 'linear-gradient(45deg, #f43f5e, #e11d48)', color: '#fff',
+                border: '1px solid transparent', transition: 'all 0.2s',
+                '&:hover': { background: 'linear-gradient(45deg, #e11d48, #be123c)' }
+              }}
+            >
+              <Shield01Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
+              <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Admin Panel</Box>
+            </Button>
+          </motion.div>
+        )}
+        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+          <Button
+            fullWidth onClick={(e) => onOpenDm && onOpenDm(e)}
+            sx={{
+              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
+              background: dmUnread > 0 ? 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.1))' : 'var(--bg-700)',
+              color: dmUnread > 0 ? '#818cf8' : 'var(--text-secondary)',
+              border: dmUnread > 0 ? '1px solid rgba(99,102,241,0.35)' : '1px solid transparent',
+              transition: 'all 0.2s',
+              '&:hover': { background: 'linear-gradient(135deg, rgba(99,102,241,0.28), rgba(79,70,229,0.18))', color: '#818cf8' },
+            }}
+          >
+            <Message01Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
+            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Messages</Box>
+            {dmUnread > 0 && <Badge badgeContent={dmUnread} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
+          </Button>
+        </motion.div>
+        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+          <Button
+            fullWidth onClick={(e) => onOpenNotif && onOpenNotif(e)}
+            sx={{
+              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
+              background: unreadCount > 0 ? 'linear-gradient(135deg, rgba(167,139,250,0.2), rgba(139,92,246,0.1))' : 'var(--bg-700)',
+              color: unreadCount > 0 ? '#a78bfa' : 'var(--text-secondary)',
+              border: unreadCount > 0 ? '1px solid rgba(167,139,250,0.35)' : '1px solid transparent',
+              transition: 'all 0.2s',
+              '&:hover': { background: 'linear-gradient(135deg, rgba(167,139,250,0.28), rgba(139,92,246,0.18))', color: '#a78bfa' },
+            }}
+          >
+            <Notification03Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
+            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Notifications</Box>
+            {unreadCount > 0 && <Badge badgeContent={unreadCount} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
+          </Button>
+        </motion.div>
+        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+          <Button
+            fullWidth onClick={onOpenWall}
+            sx={{
+              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
+              background: 'var(--bg-700)',
+              color: 'var(--text-secondary)',
+              border: '1px solid transparent',
+              transition: 'all 0.2s',
+              '&:hover': { background: 'var(--bg-600)', color: 'var(--text-primary)' },
+            }}
+          >
+            <NewsIcon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
+            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Friends Wall</Box>
+          </Button>
+        </motion.div>
+      </Box>
     </Box>
   );
 }
@@ -849,7 +990,7 @@ function NotificationDropdown({ anchorEl, onClose }) {
         {unreadCount > 0 && (
           <Tooltip title="Mark all read">
             <IconButton size="small" onClick={handleMarkAll} sx={{ color: '#6366f1' }}>
-              <DoneAll sx={{ fontSize: 16 }} />
+              <CheckmarkBadge01Icon size={16} />
             </IconButton>
           </Tooltip>
         )}
@@ -931,6 +1072,7 @@ export default function ChatPage() {
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
   const [notifAnchor, setNotifAnchor] = useState(null);
   const [dmAnchor, setDmAnchor] = useState(null);
+  const [activeTab, setActiveTab] = useState('home');
 
   // Modals state
   const [profileOpen, setProfileOpen] = useState(false);
@@ -980,158 +1122,180 @@ export default function ChatPage() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: 'var(--bg-900)' }}>
-      {/* ── Top Navbar ──────────────────────────────────────────────────── */}
-      <Box sx={{
-        height: 56, px: 2, flexShrink: 0,
-        background: 'var(--bg-800)', borderBottom: '1px solid var(--border)',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10
-      }}>
-        <Typography fontWeight={800} sx={{
-          fontSize: '1.2rem',
-          background: 'linear-gradient(135deg, #6366f1, #818cf8)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-        }}>
-          AJzworld
-        </Typography>
-        
-        {/* Center Tabs placeholder (Optional for future) */}
-        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 2 }}></Box>
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-900)' }}>
 
-        {/* Right Icons */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Tooltip title="Create Room">
-            <IconButton size="small" onClick={() => setCreateOpen(true)} sx={{ background: 'var(--bg-700)', color: 'var(--text-primary)' }}>
-              <Add sx={{ fontSize: 20 }} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Messages">
-            <IconButton size="small" onClick={(e) => setDmAnchor(e.currentTarget)} sx={{ background: dmUnread > 0 ? 'rgba(99,102,241,0.15)' : 'var(--bg-700)', color: dmUnread > 0 ? '#6366f1' : 'var(--text-primary)' }}>
-              <Badge badgeContent={dmUnread > 0 ? dmUnread : null} color="error" max={99}
-                sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem', minWidth: 16, height: 16 } }}>
-                <ChatBubbleOutline sx={{ fontSize: 20 }} />
-              </Badge>
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Notifications">
-            <IconButton size="small" onClick={(e) => setNotifAnchor(e.currentTarget)} sx={{ background: unreadCount > 0 ? 'rgba(167,139,250,0.15)' : 'var(--bg-700)', color: unreadCount > 0 ? '#a78bfa' : 'var(--text-primary)' }}>
-              <Badge badgeContent={unreadCount > 0 ? unreadCount : null} color="error" max={99}
-                sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem', minWidth: 16, height: 16 } }}>
-                {unreadCount > 0 ? <Notifications sx={{ fontSize: 20 }} /> : <NotificationsNone sx={{ fontSize: 20 }} />}
-              </Badge>
-            </IconButton>
-          </Tooltip>
-          
-          <Avatar
-            src={user?.avatar ? `/uploads/${user.avatar}` : undefined}
-            sx={{ width: 34, height: 34, fontSize: 14, cursor: 'pointer', ml: 1, border: '1px solid var(--border)' }}
-            onClick={(e) => setUserMenuAnchor(e.currentTarget)}
-          >
+      {/* ── Left Sidebar ──────────────────────────────────────────────────── */}
+      <Box sx={{
+        width: { xs: 72, md: 260 }, flexShrink: 0,
+        background: 'var(--bg-800)', borderRight: '1px solid var(--border)',
+        display: 'flex', flexDirection: 'column', pt: 1.5,
+      }}>
+        {/* User Box with Greeting */}
+        <Box
+          onClick={(e) => setUserMenuAnchor(e.currentTarget)}
+          sx={{
+            display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.5,
+            px: 2, py: 1.2, mx: 1, mb: 0.5, borderRadius: 2, cursor: 'pointer',
+            background: 'var(--bg-700)',
+            '&:hover': { background: 'var(--bg-600)' },
+            transition: 'background 0.2s',
+          }}
+        >
+          <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined} sx={{ width: 38, height: 38, fontSize: 15, border: '2px solid var(--brand)' }}>
             {user?.username?.[0]?.toUpperCase()}
           </Avatar>
-        </Box>
-      </Box>
-
-      {/* ── Main Content Area ─────────────────────────────────────────────── */}
-      <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        
-        {/* ── Left Sidebar ──────────────────────────────────────────────────── */}
-        <Box sx={{
-          width: { xs: 80, md: 280 }, flexShrink: 0,
-          background: 'transparent',
-          display: 'flex', flexDirection: 'column', pt: 2,
-        }}>
-          {/* User Profile Shortcut */}
-          <Box
-            onClick={(e) => setUserMenuAnchor(e.currentTarget)}
-            sx={{
-              display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.5,
-              px: 2, py: 1, mx: 1, mb: 1, borderRadius: 2, cursor: 'pointer',
-              '&:hover': { background: 'var(--bg-700)' }
-            }}
-          >
-            <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined} sx={{ width: 36, height: 36, fontSize: 14 }}>
-              {user?.username?.[0]?.toUpperCase()}
-            </Avatar>
-            <Typography variant="body2" fontWeight={600} color="var(--text-primary)">
+          <Box minWidth={0}>
+            <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.68rem', display: 'block' }}>
+              Hi, {user?.username} 👋
+            </Typography>
+            <Typography variant="body2" fontWeight={700} color="var(--text-primary)" noWrap>
               {user?.username}
             </Typography>
           </Box>
-
-          <Menu
-            anchorEl={userMenuAnchor}
-            open={Boolean(userMenuAnchor)}
-            onClose={() => setUserMenuAnchor(null)}
-            PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', minWidth: 160 } }}
-          >
-            {user?.rank >= 8 && (
-              <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
-                <AdminPanelSettings sx={{ fontSize: 16, mr: 1 }} /> Admin Panel
-              </MenuItem>
-            )}
-            <MenuItem onClick={() => { navigate('/feed'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
-              <MenuIcon sx={{ fontSize: 16, mr: 1 }} /> Friends Wall
-            </MenuItem>
-            <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
-              <ChatBubbleOutline sx={{ fontSize: 16, mr: 1 }} /> Inbox
-            </MenuItem>
-            <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem' }}>
-              <Settings sx={{ fontSize: 16, mr: 1 }} /> Edit Profile
-            </MenuItem>
-            <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171' }}>
-              <Logout sx={{ fontSize: 16, mr: 1 }} /> Logout
-            </MenuItem>
-          </Menu>
-
-          {/* Room list */}
-          <RoomList onJoin={handleJoinRoom} />
         </Box>
 
-      {/* ── Center Feed ─────────────────────────────────────────────────── */}
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', alignItems: 'center' }}>
-        {currentRoom ? (
-          <Box sx={{ width: '100%', maxWidth: 680, flex: 1, display: 'flex', flexDirection: 'column', pt: 2 }}>
-            {/* Chat header */}
-            <Box sx={{
-              px: 2.5, py: 1.5, borderBottom: '1px solid var(--border)',
-              display: 'flex', alignItems: 'center', gap: 1, background: 'var(--bg-800)',
-            }}>
-              <Typography fontWeight={700} sx={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                # {currentRoom.name}
-              </Typography>
-              {currentRoom.description && (
-                <>
-                  <Box sx={{ width: 1, height: 16, background: 'var(--border)' }} />
-                  <Typography variant="caption" color="text.secondary" noWrap>
-                    {currentRoom.description}
-                  </Typography>
-                </>
-              )}
-            </Box>
+        <Menu
+          anchorEl={userMenuAnchor}
+          open={Boolean(userMenuAnchor)}
+          onClose={() => setUserMenuAnchor(null)}
+          PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', minWidth: 170 } }}
+        >
+          {(user?.rank || 0) >= 8 && (
+            <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+              <Shield01Icon size={16} /> Admin Panel
+            </MenuItem>
+          )}
+          <MenuItem onClick={() => { navigate('/feed'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+            <Home01Icon size={16} /> Friends Wall
+          </MenuItem>
+          <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+            <Message01Icon size={16} /> Inbox
+          </MenuItem>
+          <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+            <Settings01Icon size={16} /> Edit Profile
+          </MenuItem>
+          <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171', gap: 1 }}>
+            <Logout01Icon size={16} /> Logout
+          </MenuItem>
+        </Menu>
 
-            {/* Input - Top of feed */}
-            <MessageInput roomId={currentRoom._id} />
+        {/* Room list with inline Add Room button */}
+        <RoomList onJoin={handleJoinRoom} onCreateRoom={() => setCreateOpen(true)} />
 
-            {/* Messages */}
-            <MessageList roomId={currentRoom._id} onUserClick={handleUserClick} />
-
-            {/* Typing indicator */}
-            <TypingIndicator typingUsers={typingUsers} />
+        {/* Status Dummy Box */}
+        <Box sx={{ p: 2, borderTop: '1px solid var(--border)' }}>
+          <Box sx={{ p: 1.5, background: 'var(--bg-700)', borderRadius: 2, textAlign: 'center', cursor: 'pointer', '&:hover': { background: 'var(--bg-600)' }, transition: '0.2s' }}>
+            <Typography variant="body2" fontWeight={600} color="var(--text-secondary)">Set Status</Typography>
           </Box>
-        ) : (
-          <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
-            <Typography variant="h6" color="text.secondary">Select a room to start chatting</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.5 }}>
-              ← Choose a room from the sidebar
-            </Typography>
-          </Box>
-        )}
+        </Box>
       </Box>
 
-      {/* ── Right User Panel ─────────────────────────────────────────────── */}
-      {currentRoom && <UserPanel onUserClick={handleUserClick} />}
+      {/* ── Center Column ─────────────────────────────────────────────────── */}
+      <Box sx={{
+        flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        background: 'var(--bg-800)',
+        backgroundImage: 'var(--wa-chat-bg)',
+        backgroundSize: '400px',
+      }}>
 
-      </Box> {/* End Main Content Area */}
+        {/* Logo + Tab Bar */}
+        <Box sx={{
+          flexShrink: 0, background: 'var(--bg-800)',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+        }}>
+          {/* Logo */}
+          <Box sx={{ py: 1.5 }}>
+            <img src="/hlogo.png" alt="XRworld" style={{ height: 38, objectFit: 'contain', display: 'block' }} />
+          </Box>
+          {/* Tabs */}
+          <Tabs
+            value={activeTab}
+            onChange={(_, v) => setActiveTab(v)}
+            variant="scrollable"
+            scrollButtons="auto"
+            sx={{
+              minHeight: 42,
+              width: '100%',
+              maxWidth: 600,
+              '& .MuiTabs-indicator': { background: 'var(--brand)', height: 3, borderRadius: 2 },
+              '& .MuiTab-root': {
+                minHeight: 42, textTransform: 'none', fontWeight: 600, fontSize: '0.85rem',
+                color: 'var(--text-secondary)', gap: 0.8, minWidth: 'auto', px: 2,
+                '&.Mui-selected': { color: 'var(--text-primary)' },
+              },
+            }}
+          >
+            <Tab value="home" icon={<Home01Icon size={17} />} iconPosition="start" label="Home" />
+            <Tab value="wall" icon={<NewsIcon size={17} />} iconPosition="start" label="Wall" />
+            <Tab value="explore" icon={<GridIcon size={17} />} iconPosition="start" label="Explore" />
+            <Tab value="scroll" icon={<MouseScroll01Icon size={17} />} iconPosition="start" label="Scroll" />
+            <Tab value="watch" icon={<PlayIcon size={17} />} iconPosition="start" label="Watch" />
+            <Tab value="read" icon={<Book01Icon size={17} />} iconPosition="start" label="Read" />
+            <Tab value="ask" icon={<HelpCircleIcon size={17} />} iconPosition="start" label="Ask" />
+          </Tabs>
+        </Box>
+
+        {/* Tab Content */}
+        <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 0 }}>
+          {activeTab === 'home' && (
+            currentRoom ? (
+              <Box sx={{ width: '100%', maxWidth: 680, flex: 1, display: 'flex', flexDirection: 'column', pt: 2, minHeight: 0 }}>
+                <MessageInput roomId={currentRoom._id} />
+                <MessageList roomId={currentRoom._id} onUserClick={handleUserClick} />
+                <TypingIndicator typingUsers={typingUsers} />
+              </Box>
+            ) : (
+              <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 3 }}>
+                <img src="/hlogo.png" alt="XRworld" style={{ height: 64, opacity: 0.15 }} />
+                <Typography variant="h6" color="text.secondary" fontWeight={600}>Welcome to XRworld</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.5 }}>
+                  ← Select a room from the sidebar to get started
+                </Typography>
+              </Box>
+            )
+          )}
+          {activeTab === 'wall' && (
+            <Box sx={{ width: '100%', flex: 1, overflowY: 'auto' }}>
+              <FeedPage onBack={() => setActiveTab('home')} />
+            </Box>
+          )}
+          {activeTab === 'explore' && (
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
+              <GridIcon size={48} style={{ color: 'var(--text-secondary)', opacity: 0.3 }} />
+              <Typography variant="h6" color="text.secondary">Explore</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.5 }}>Coming soon</Typography>
+            </Box>
+          )}
+          {activeTab === 'profile' && (
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
+              <UserCircleIcon size={48} style={{ color: 'var(--text-secondary)', opacity: 0.3 }} />
+              <Typography variant="h6" color="text.secondary">Your Profile</Typography>
+              <Button variant="outlined" onClick={() => setProfileOpen(true)}
+                sx={{ textTransform: 'none', borderColor: 'var(--border)', color: 'var(--text-secondary)', mt: 1 }}>
+                Edit Profile
+              </Button>
+            </Box>
+          )}
+        </Box>
+      </Box>
+
+      {/* ── Right: Friends Panel ──────────────────────────────────────────── */}
+      <FriendsPanel
+        onUserClick={handleUserClick}
+        dmUnread={dmUnread}
+        unreadCount={unreadCount}
+        onOpenDm={(target) => {
+          if (target && target._id) {
+            setInboxTarget(target);
+            setInboxOpen(true);
+          } else {
+            setDmAnchor(target?.currentTarget || target);
+          }
+        }}
+        onOpenNotif={(e) => setNotifAnchor(e?.currentTarget || e)}
+        onOpenWall={() => setActiveTab('wall')}
+      />
 
       {/* ── Password Dialog ───────────────────────────────────────────────── */}
       {passwordPrompt && (
@@ -1206,7 +1370,7 @@ export default function ChatPage() {
         onOpenInbox={(target) => { setInboxTarget(target); setInboxOpen(true); setContextAnchor(null); }}
         onOpenProfile={(target) => { setProfileTarget(target); setProfileOpen(true); setContextAnchor(null); }}
       />
-      
+
       {/* ── Private Inbox ─────────────────────────────────────────────────── */}
       <PrivateInboxModal
         open={inboxOpen}
