@@ -47,13 +47,17 @@ XR-World is a state-of-the-art social platform designed for high-performance rea
 
 ## 📸 Screenshots
 
-| <img src="readme_imgs/chat.png" width="400" /> | <img src="readme_imgs/xarvis.png" width="400" /> |
+| <img src="readme_imgs/home.png" width="400" /> | <img src="readme_imgs/ask.png" width="400" /> |
 | :---: | :---: |
 | **Real-time Chat Rooms** | **XARVIS AI Assistant** |
 
-| <img src="readme_imgs/scroll.png" width="400" /> | <img src="readme_imgs/wall.png" width="400" /> |
+| <img src="readme_imgs/friendswall.png" width="400" /> | <img src="readme_imgs/profilepage.png" width="400" /> |
 | :---: | :---: |
-| **Vertical Video Feed** | **Community Wall** |
+| **Community Wall** | **User Profiles** |
+
+| <img src="readme_imgs/privatechats.png" width="400" /> | <img src="readme_imgs/friends.png" width="400" /> |
+| :---: | :---: |
+| **Private Messaging** | **Friends System** |
 
 > [!NOTE]
 > Screenshots are located in `readme_imgs`. Add your own screenshots to this folder to update the display above.
