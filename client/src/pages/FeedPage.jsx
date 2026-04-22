@@ -18,6 +18,8 @@ import { useAuthStore } from '../store/authStore';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import toast from 'react-hot-toast';
+import RankIcon from '../components/RankIcon';
+import { getRankInfo } from '../constants/ranks';
 
 dayjs.extend(relativeTime);
 
@@ -186,7 +188,9 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
           {post.author?.username?.[0]?.toUpperCase()}
         </Avatar>
         <Box sx={{ flex: 1 }}>
-          <Typography variant="subtitle2" fontWeight={700}>{post.author?.username}</Typography>
+          <Typography variant="subtitle2" fontWeight={700} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <RankIcon rank={post.author?.rank} size={18} /> {post.author?.username}
+          </Typography>
           <Typography variant="caption" color="text.secondary">{dayjs(post.createdAt).fromNow()}</Typography>
         </Box>
         {canDelete && (
@@ -253,7 +257,9 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
                 {reply.author?.username?.[0]?.toUpperCase()}
               </Avatar>
               <Box sx={{ background: 'var(--bg-700)', px: 2, py: 1, borderRadius: 2, color: 'var(--text-primary)' }}>
-                <Typography variant="caption" fontWeight={700}>{reply.author?.username}</Typography>
+                <Typography variant="caption" fontWeight={700} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <RankIcon rank={reply.author?.rank} size={16} /> {reply.author?.username}
+                </Typography>
                 <Typography variant="body2">{reply.content}</Typography>
               </Box>
             </Box>

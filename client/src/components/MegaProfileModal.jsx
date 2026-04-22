@@ -16,6 +16,7 @@ import { userApi, friendApi } from '../api/client';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
+import RankIcon from './RankIcon';
 
 const GENDER_LABELS = { 0: 'Not specified', 1: 'Male', 2: 'Female' };
 
@@ -542,12 +543,14 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
         </Box>
         <Box sx={{ pb: 0.5, flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant="h5" fontWeight={800} sx={{ color: displayUser.usernameColor || rankInfo.color }}>
-              {rankInfo.emoji} {displayUser.username}
+            <Typography variant="h5" fontWeight={800} sx={{ color: displayUser.usernameColor || rankInfo.color, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <RankIcon rank={displayUser.rank} size={36} /> {displayUser.username}
             </Typography>
-            <Chip label={rankInfo.label} size="small" sx={{
+            <Chip label="" size="small" icon={<RankIcon rank={displayUser.rank} size={20} showTooltip={false} />} sx={{
               background: `${rankInfo.color}22`, color: rankInfo.color,
-              border: `1px solid ${rankInfo.color}55`, fontWeight: 700, fontSize: '0.65rem'
+              border: `1px solid ${rankInfo.color}55`, fontWeight: 700, fontSize: '0.65rem',
+              '& .MuiChip-icon': { m: 0, ml: 0.5 },
+              width: 36, height: 28, justifyContent: 'center'
             }} />
             {displayUser.isVerified && <Chip label="✓ Verified" size="small" sx={{ background: '#22c55e22', color: '#22c55e', borderColor: '#22c55e55', border: '1px solid', fontSize: '0.6rem', fontWeight: 700 }} />}
           </Box>

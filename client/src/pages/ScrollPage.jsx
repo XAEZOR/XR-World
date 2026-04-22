@@ -7,6 +7,7 @@ import { videoApi } from '../api/client';
 import { useVideoStore } from '../store/videoStore';
 import { useAuthStore } from '../store/authStore';
 import { getRankInfo } from '../constants/ranks';
+import RankIcon from '../components/RankIcon';
 import toast from 'react-hot-toast';
 
 const Ico = ({ icon, size = 24, color, variant = 'stroke' }) => (
@@ -243,8 +244,10 @@ function VideoCard({ video, isActive, autoplay, isMuted, onLike, onDelete, onCom
             {video?.uploader?.username?.[0]?.toUpperCase()}
           </Avatar>
           <Box>
-            <Typography fontWeight={700} sx={{ color: '#fff', lineHeight: 1.2 }}>{video?.uploader?.username}</Typography>
-            <Typography variant="caption" sx={{ color: rankInfo.color, fontWeight: 600 }}>{rankInfo.label}</Typography>
+            <Typography fontWeight={700} sx={{ color: '#fff', lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <RankIcon rank={video?.uploader?.rank} size={18} /> {video?.uploader?.username}
+            </Typography>
+            <Typography variant="caption" sx={{ color: rankInfo.color, fontWeight: 600 }}></Typography>
           </Box>
         </Box>
         {video?.title && <Typography fontWeight={600} sx={{ color: '#fff', mb: 0.5 }}>{video.title}</Typography>}

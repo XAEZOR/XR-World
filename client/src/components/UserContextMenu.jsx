@@ -12,14 +12,8 @@ import { useAuthStore } from '../store/authStore';
 import { adminApi, friendApi, userApi } from '../api/client';
 import toast from 'react-hot-toast';
 
-const RANK_LABELS = {
-  11: 'Owner', 10: 'SuperAdmin', 9: 'Admin', 8: 'Moderator',
-  2: 'VIP', 1: 'User', 0: 'Guest'
-};
-const RANK_COLORS = {
-  11: '#fbbf24', 10: '#f472b6', 9: '#a78bfa', 8: '#60a5fa',
-  2: '#34d399', 1: '#9ca3af', 0: '#6b7280'
-};
+import { getRankInfo, RANK_INFO } from '../constants/ranks';
+import RankIcon from './RankIcon';
 
 export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenInbox, onOpenProfile }) {
   const { user } = useAuthStore();
@@ -181,12 +175,9 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
             {targetUser.username}
           </Typography>
           
-          <Typography
-            variant="caption"
-            sx={{ color: RANK_COLORS[targetUser.rank] || '#9ca3af', fontWeight: 600 }}
-          >
-            {RANK_LABELS[targetUser.rank] || 'User'}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mt: 0.5 }}>
+            <RankIcon rank={targetUser.rank} size={32} />
+          </Box>
           
           <Box sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', fontStyle: 'italic' }}>
@@ -273,11 +264,13 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
           <FormControl fullWidth size="small" sx={{ mt: 1 }}>
             <InputLabel>Select Rank</InputLabel>
             <Select value={selectedRank} label="Select Rank" onChange={(e) => setSelectedRank(e.target.value)}>
-              {Object.entries(RANK_LABELS).map(([val, label]) => {
+              {Object.entries(RANK_INFO).map(([val, info]) => {
                 const rankVal = Number(val);
                 // Users can only set ranks below their own rank
                 if (rankVal >= user?.rank) return null;
-                return <MenuItem key={val} value={rankVal}>{label} ({rankVal})</MenuItem>;
+                return <MenuItem key={val} value={rankVal} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <RankIcon rank={rankVal} size={18} showTooltip={false} /> {info.label} ({rankVal})
+                </MenuItem>;
               })}
             </Select>
           </FormControl>
@@ -289,7 +282,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
             onClick={async () => {
               try {
                 await adminApi.setRank(targetId, selectedRank);
-                toast.success(`Role updated to ${RANK_LABELS[selectedRank]}`);
+                toast.success(`Role updated to ${getRankInfo(selectedRank).label}`);
                 setRoleDialogOpen(false);
                 onClose();
               } catch (err) {

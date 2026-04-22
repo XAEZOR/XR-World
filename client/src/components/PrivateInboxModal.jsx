@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
 import { useThemeStore } from '../store/themeStore';
+import RankIcon from './RankIcon';
 
 export default function PrivateInboxModal({ open, onClose, initialTargetUser = null, onOpenProfile }) {
   const { user } = useAuthStore();
@@ -154,8 +155,8 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
               <Box sx={{ position: 'absolute', bottom: -1, right: -1, width: 9, height: 9, borderRadius: '50%', background: '#22c55e', border: '1px solid #111113' }} />
             </Box>
             <Box>
-              <Typography variant="body2" fontWeight={700} sx={{ color: getRankInfo(activePartner?.rank).color, lineHeight: 1.2 }}>
-                {activePartner?.username}
+              <Typography variant="body2" fontWeight={700} sx={{ color: getRankInfo(activePartner?.rank).color, lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <RankIcon rank={activePartner?.rank} size={18} /> {activePartner?.username}
               </Typography>
               {isPartnerTyping && (
                 <Typography variant="caption" sx={{ color: '#6366f1', fontSize: '0.65rem' }}>
@@ -207,8 +208,8 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                       primary={
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                           <Typography variant="body2" fontWeight={cov.unreadCount > 0 ? 800 : 500}
-                            sx={{ color: rankInfo.color }}>
-                            {rankInfo.emoji} {cov.partner?.username}
+                            sx={{ color: rankInfo.color, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <RankIcon rank={cov.partner?.rank} size={18} /> {cov.partner?.username}
                           </Typography>
                         </Box>
                       }

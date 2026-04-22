@@ -7,8 +7,8 @@ import { Block, CheckCircle, VolumeOff, ExitToApp } from '@mui/icons-material';
 import { adminApi } from '../api/client';
 import toast from 'react-hot-toast';
 
-const RANK_LABELS = { 0: 'Guest', 1: 'User', 8: 'Mod', 9: 'Sr.Mod', 10: 'Admin', 11: 'Owner' };
-const RANK_COLORS = { 8: '#60a5fa', 9: '#a78bfa', 10: '#f472b6', 11: '#fbbf24' };
+import { getRankInfo } from '../constants/ranks';
+import RankIcon from '../components/RankIcon';
 
 export default function AdminPage() {
   const [tab, setTab] = useState(0);
@@ -111,12 +111,9 @@ export default function AdminPage() {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        <Chip
-                          label={RANK_LABELS[u.rank] || `R${u.rank}`}
-                          size="small"
-                          sx={{ fontSize: '0.65rem', height: 18, color: RANK_COLORS[u.rank] || '#71717a', borderColor: RANK_COLORS[u.rank] || '#3f3f46' }}
-                          variant="outlined"
-                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                          <RankIcon rank={u.rank} size={24} />
+                        </Box>
                       </TableCell>
                       <TableCell>
                         {u.isBanned

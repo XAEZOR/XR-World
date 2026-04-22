@@ -57,27 +57,14 @@ import { useNavigate } from 'react-router-dom';
 import UserContextMenu from '../components/UserContextMenu';
 import MegaProfileModal from '../components/MegaProfileModal';
 import PrivateInboxModal from '../components/PrivateInboxModal';
+import RankIcon from '../components/RankIcon';
 
 dayjs.extend(relativeTime);
 
 // ─── Helper: rank badge ───────────────────────────────────────────────────────
-function RankBadge({ rank }) {
+function RankBadge({ rank, size = 20 }) {
   if (rank == null) return null;
-  const info = getRankInfo(rank);
-  const isStaff = rank >= 8;
-  if (!isStaff) return null;
-  return (
-    <Chip
-      label={`${info.emoji} ${info.label}`}
-      size="small"
-      sx={{
-        height: 16, fontSize: '0.6rem', fontWeight: 700,
-        color: info.color, borderColor: info.color,
-        mr: 0.5, px: 0.2, background: `${info.color}18`,
-      }}
-      variant="outlined"
-    />
-  );
+  return <RankIcon rank={rank} size={size} />;
 }
 
 // ─── Online dot ────────────────────────────────────────────────────────────────
@@ -169,9 +156,8 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Typography variant="body2" fontWeight={700} sx={{ color: msg.userId?.usernameColor || rankInfo.color }}>
-              {rankInfo.emoji} {msg.userId?.username}
+              <RankBadge rank={msg.userId?.rank} /> {msg.userId?.username}
             </Typography>
-            <RankBadge rank={msg.userId?.rank} />
           </Box>
           <Typography variant="caption" color="text.secondary">
             {dayjs(msg.createdAt).format('HH:mm')}
@@ -225,7 +211,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
                 </Avatar>
                 <Box sx={{ background: 'var(--bg-700)', borderRadius: 4, px: 2, py: 1 }}>
                   <Typography variant="caption" fontWeight={700} sx={{ color: replyRank.color }}>
-                    {replyRank.emoji} {reply.author?.username}
+                    <RankBadge rank={reply.author?.rank} size={18} /> {reply.author?.username}
                   </Typography>
                   <Typography variant="body2" sx={{ color: 'var(--text-primary)', fontSize: '0.85rem', lineHeight: 1.3 }}>
                     {reply.content}
@@ -648,10 +634,10 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
                     {f.username?.[0]?.toUpperCase()}
                   </Avatar>
                   <Box minWidth={0}>
-                    <Typography variant="caption" noWrap sx={{ display: 'block', fontWeight: 600, color: info.color, fontSize: '0.78rem' }}>
-                      {info.emoji} {f.username}
+                    <Typography variant="caption" noWrap sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 600, color: info.color, fontSize: '0.78rem' }}>
+                      <RankBadge rank={f.rank} size={18} /> {f.username}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.63rem' }}>{info.label}</Typography>
+                    <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.63rem' }}></Typography>
                   </Box>
                 </Box>
               </motion.div>
@@ -878,10 +864,10 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
                   {f.username?.[0]?.toUpperCase()}
                 </Avatar>
                 <Box flex={1} minWidth={0}>
-                  <Typography variant="body2" fontWeight={600} sx={{ color: rankInfo.color, fontSize: '0.8rem' }} noWrap>
-                    {rankInfo.emoji} {f.username}
+                  <Typography variant="body2" fontWeight={600} sx={{ color: rankInfo.color, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 0.5 }} noWrap>
+                    <RankBadge rank={f.rank} size={18} /> {f.username}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>{rankInfo.label}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}></Typography>
                 </Box>
                 {convUnread > 0 && (
                   <Badge badgeContent={convUnread} color="error" max={99}
@@ -909,8 +895,8 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
                 </Badge>
                 <Box flex={1} minWidth={0}>
                   <Typography variant="body2" fontWeight={conv.unreadCount > 0 ? 700 : 500}
-                    sx={{ color: rankInfo.color, fontSize: '0.8rem' }} noWrap>
-                    {rankInfo.emoji} {p?.username}
+                    sx={{ color: rankInfo.color, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 0.5 }} noWrap>
+                    <RankBadge rank={p?.rank} size={18} /> {p?.username}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: '0.68rem', display: 'block' }}>
                     {conv.lastMessage?.hasFile ? '📷 Image' : conv.lastMessage?.content}
@@ -1160,8 +1146,8 @@ export default function ChatPage() {
             <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.68rem', display: 'block' }}>
               Hi, {user?.username} 👋
             </Typography>
-            <Typography variant="body2" fontWeight={700} color="var(--text-primary)" noWrap>
-              {user?.username}
+            <Typography variant="body2" fontWeight={700} color="var(--text-primary)" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }} noWrap>
+              <RankBadge rank={user?.rank} size={18} /> {user?.username}
             </Typography>
           </Box>
         </Box>
