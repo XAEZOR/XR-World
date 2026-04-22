@@ -58,6 +58,8 @@ import UserContextMenu from '../components/UserContextMenu';
 import MegaProfileModal from '../components/MegaProfileModal';
 import PrivateInboxModal from '../components/PrivateInboxModal';
 import RankIcon from '../components/RankIcon';
+import SoftAurora from '../components/SoftAurora';
+import XarvisChat from '../components/XarvisChat';
 
 dayjs.extend(relativeTime);
 
@@ -1194,13 +1196,16 @@ export default function ChatPage() {
         background: 'var(--bg-800)',
         backgroundImage: 'var(--wa-chat-bg)',
         backgroundSize: '400px',
+        position: 'relative',
       }}>
 
         {/* Logo + Tab Bar */}
         <Box sx={{
-          flexShrink: 0, background: 'var(--bg-800)',
+          flexShrink: 0, background: 'rgba(24, 24, 27, 0.8)',
+          backdropFilter: 'blur(10px)',
           borderBottom: '1px solid var(--border)',
           display: 'flex', flexDirection: 'column', alignItems: 'center',
+          zIndex: 1
         }}>
           {/* Logo */}
           <Box sx={{ py: 1.5 }}>
@@ -1235,7 +1240,7 @@ export default function ChatPage() {
         </Box>
 
         {/* Tab Content */}
-        <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0, zIndex: 1 }}>
           {activeTab === 'home' && (
             currentRoom ? (
               <Box sx={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, minHeight: 0 }}>
@@ -1300,14 +1305,29 @@ export default function ChatPage() {
               <ScrollPage />
             </Box>
           )}
-          {activeTab === 'profile' && (
-            <Box sx={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 2 }}>
-              <UserCircleIcon size={48} style={{ color: 'var(--text-secondary)', opacity: 0.3 }} />
-              <Typography variant="h6" color="text.secondary">Your Profile</Typography>
-              <Button variant="outlined" onClick={() => setProfileOpen(true)}
-                sx={{ textTransform: 'none', borderColor: 'var(--border)', color: 'var(--text-secondary)', mt: 1 }}>
-                Edit Profile
-              </Button>
+          {activeTab === 'ask' && (
+            <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0, position: 'relative' }}>
+              <Box sx={{ position: 'absolute', inset: 0, zIndex: 0, opacity: 0.6, pointerEvents: 'none' }}>
+                <SoftAurora
+                  speed={0.6}
+                  scale={1.5}
+                  brightness={1}
+                  color1="#f7f7f7"
+                  color2="#e100ff"
+                  noiseFrequency={2.5}
+                  noiseAmplitude={1}
+                  bandHeight={0.5}
+                  bandSpread={1}
+                  octaveDecay={0.1}
+                  layerOffset={0}
+                  colorSpeed={1}
+                  enableMouseInteraction
+                  mouseInfluence={0.25}
+                />
+              </Box>
+              <Box sx={{ position: 'relative', zIndex: 1, height: '100%' }}>
+                <XarvisChat />
+              </Box>
             </Box>
           )}
         </Box>
