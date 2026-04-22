@@ -11,22 +11,21 @@ XR-World is a state-of-the-art social platform designed for high-performance rea
 
 ## ✨ Features
 
-### 🏢 Community & Chat
-- **Global Chat Rooms**: Real-time messaging with support for image attachments, likes, and nested reply threads.
-- **Private Messaging**: Secure DM system with live typing indicators and unread message tracking.
-- **Visual Rank System**: 12 distinct rank levels (Guest to Owner) featuring custom-designed icons integrated across the entire platform.
-- **Admin Panel**: Comprehensive dashboard for role management and user control.
+The application is structured into specialized tabs, each offering a unique way to interact with the XR-World ecosystem:
 
-### 🤖 Intelligence & Social
-- **XARVIS AI Assistant**: A dedicated AI companion in the **Ask** tab, powered by a stunning Soft Aurora WebGL background.
-- **Scroll Feed**: Mobile-optimized, vertical video feed (TikTok-style) with snap-scrolling and autoplay.
-- **Friends Wall**: A social feed for status updates, media sharing, and community interaction.
-- **Notification Engine**: Real-time alerts for friend requests, mentions, and system updates.
+- **🏠 Home**: The central communication hub. Access global chat rooms, manage private conversations, and interact with the community in real-time.
+- **📰 Wall**: A social feed dedicated to your friends. Post updates, share media, and keep up with your network's latest activities.
+- **🔍 Explore**: Discover new content and communities across the platform through a curated grid interface.
+- **🎥 Scroll**: An immersive, TikTok-style vertical video feed featuring smooth snap-scrolling, autoplay, and rich user interactions.
+- **📺 Watch**: A dedicated space for long-form video content and live streams (Coming Soon).
+- **📚 Read**: Access articles, documentation, and community-written stories in a clean, readable format (Coming Soon).
+- **🤖 Ask**: Interact with **XARVIS**, our advanced AI assistant. Experience a stunning Soft Aurora WebGL background while getting technical help.
 
-### 🎨 Design & Experience
-- **Premium UI**: Sleek dark mode by default with glassmorphism and modern typography.
-- **Immersive Shaders**: Advanced WebGL background animations (using OGL) for specific modules like XARVIS.
-- **Fully Responsive**: Optimized for both desktop and mobile viewports.
+### 🛠️ Core Systems
+- **Visual Rank System**: 12 distinct rank levels (Guest to Owner) with custom-designed icons integrated across all tabs.
+- **Notification Engine**: Real-time alerts for friend requests, mentions, and private messages.
+- **Admin Suite**: Powerful tools for moderators and administrators to manage users and platform roles.
+- **Premium Design**: A high-performance interface with glassmorphism, fluid animations, and a responsive dark-mode aesthetic.
 
 ## 🛠️ Tech Stack
 
