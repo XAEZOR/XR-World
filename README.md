@@ -2,30 +2,25 @@
 
 <div align="center">
   <img src="client/assets/images/hlogo.png" alt="XR-World Logo" width="300"/>
-  <p><strong>A Premium MERN-Stack Real-Time Social Ecosystem</strong></p>
+  <p><strong>An Extended Reality & Social Ecosystem</strong></p>
 </div>
 
 ---
 
-XR-World is a state-of-the-art social platform designed for high-performance real-time communication and community engagement. Built with a robust MERN stack, it combines traditional chat features with modern AI integration and vertical video feeds.
+XR-World is a state-of-the-art social platform designed for high-performance real-time communication and community engagement. Built with a robust MERN stack.
 
 ## ✨ Features
 
-The application is structured into specialized tabs, each offering a unique way to interact with the XR-World ecosystem:
+The platform is organized into several dedicated tabs, each offering a unique immersive experience:
 
-- **🏠 Home**: The central communication hub. Access global chat rooms, manage private conversations, and interact with the community in real-time.
-- **📰 Wall**: A social feed dedicated to your friends. Post updates, share media, and keep up with your network's latest activities.
-- **🔍 Explore**: Discover new content and communities across the platform through a curated grid interface.
-- **🎥 Scroll**: An immersive, TikTok-style vertical video feed featuring smooth snap-scrolling, autoplay, and rich user interactions.
-- **📺 Watch**: A dedicated space for long-form video content and live streams (Coming Soon).
-- **📚 Read**: Access articles, documentation, and community-written stories in a clean, readable format (Coming Soon).
-- **🤖 Ask**: Interact with **XARVIS**, our advanced AI assistant. Experience a stunning Soft Aurora WebGL background while getting technical help.
-
-### 🛠️ Core Systems
-- **Visual Rank System**: 12 distinct rank levels (Guest to Owner) with custom-designed icons integrated across all tabs.
-- **Notification Engine**: Real-time alerts for friend requests, mentions, and private messages.
-- **Admin Suite**: Powerful tools for moderators and administrators to manage users and platform roles.
-- **Premium Design**: A high-performance interface with glassmorphism, fluid animations, and a responsive dark-mode aesthetic.
+- **🏠 Home**: The central hub for real-time community interaction. Join public or password-protected rooms, participate in multi-threaded conversations, and share media instantly.
+- **📰 Wall (Friends Feed)**: A social ecosystem where you can see updates from your network, post your own content, and engage with the community wall.
+- **🎥 Scroll**: A high-performance, vertical video feed (TikTok-style) featuring smooth snap-scrolling, autoplay, and immersive uploader profiles.
+- **🤖 Ask (XARVIS AI)**: Your personal AI assistant powered by advanced WebGL shaders. Get help with coding, system information, or just chat with the XARVIS neural core.
+- **💬 Inbox & DMs**: Secure, real-time private messaging system with integrated media sharing and notification tracking.
+- **⭐ Visual Rank System**: A comprehensive 12-level hierarchy (Guest to Owner) with custom visual icons reflected in every interaction across all tabs.
+- **🛠️ Admin Center**: Advanced management tools for authorized users to control roles, moderation, and platform settings.
+- **🔍 Explore & More**: Discover new rooms, trending content, and upcoming features like **Watch** (Video sharing) and **Read** (Documentation/Blogs).
 
 ## 🛠️ Tech Stack
 
