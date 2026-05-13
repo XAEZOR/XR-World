@@ -13,15 +13,36 @@ import { Setting } from '../../models/Setting.js';
 
 /**
  * Module-level lock — prevents concurrent pipeline runs.
- * If the previous job is still running when the next tick fires, we skip.
+ * Exported so the AI admin status endpoint can read it.
  */
 let isRunning = false;
+let lastRun = null;
+let lastRunStatus = 'idle'; // 'idle' | 'running' | 'success' | 'failed' | 'disabled'
+
+export const getSchedulerState = () => ({ isRunning, lastRun, lastRunStatus });
 
 /**
- * The main AI content pipeline.
- * Right now it just logs start/complete — each subsequent step
- * (trend engine, content planner, image gen, moderation, publisher)
- * will be wired in here one step at a time.
+ * Lazy-resolve the Socket.IO instance from the Express app.
+ * We can't import it at module level because the app isn't initialised yet.
+ */
+let _io = null;
+const getIO = () => {
+  if (!_io) {
+    // Dynamic require of app to get the io reference
+    try {
+      const { default: app } = require('../../app.js'); // CJS compat
+      _io = app?.get('io') ?? null;
+    } catch {
+      // In ESM context, fall back to null — notifications skip gracefully
+      _io = null;
+    }
+  }
+  return _io;
+};
+
+/**
+ * Main AI content pipeline.
+ * Steps 3–7 all run here sequentially with full error handling.
  */
 const runAIPipeline = async () => {
   if (isRunning) {
@@ -30,72 +51,87 @@ const runAIPipeline = async () => {
   }
 
   isRunning = true;
+  lastRunStatus = 'running';
+  lastRun = new Date();
 
   try {
-    // ── Kill-switch check ──────────────────────────────────────────────────────
+    // ── Kill-switch: check DB setting before doing anything ─────────────────
     const settings = await Setting.findOne({ key: 'global' });
     if (!settings?.aiPostingEnabled) {
       console.log('[AI System] Posting disabled — skipping');
+      lastRunStatus = 'disabled';
       return;
     }
     const aiMode = settings.aiMode || 'manual';
 
-    console.log('[AI System] Pipeline started');
+    console.log(`[AI System] Pipeline started (mode: ${aiMode})`);
 
     // ── Step 3: collect trending topics ─────────────────────────────────────
     const topTrends = await collectTrends();
     if (!topTrends || topTrends.length === 0) {
       console.log('[AI System] No new trends found — pipeline done early');
+      lastRunStatus = 'success';
       return;
     }
 
-    // ── Step 4: content planner — plan for the top trend ────────────────────
+    // ── Step 4: content planner ──────────────────────────────────────────────
     const plan = await planContent(topTrends[0]);
     if (!plan) {
-      console.log('[AI System] Content plan skipped (duplicate or error)');
+      console.log('[AI System] Content plan skipped (duplicate or LLM error)');
+      lastRunStatus = 'success';
       return;
     }
-    console.log(`[AI System] Content plan ready — category: ${plan.category}, creator: ${plan.creatorType}`);
+    console.log(`[AI System] Plan ready — category: ${plan.category}, creator: ${plan.creatorType}`);
 
-    // ── Step 5: image generation + upload + caption ──────────────────────────
+    // ── Step 5: image generation + Cloudinary upload + caption ──────────────
     const enhancedPrompt = buildImagePrompt(plan.imagePrompt, plan.category);
     const { buffer, filename } = await generateImage(enhancedPrompt);
     const imageUrl = await uploadImageBuffer(buffer, filename);
 
-    // Update GeneratedContent with the CDN image URL
     await GeneratedContent.findByIdAndUpdate(plan.contentDocId, {
       generatedImageUrl: imageUrl,
     });
 
-    // Generate / refine the caption using LLM
-    const { caption, hashtags } = await generateCaption({
+    const { caption } = await generateCaption({
       topic: topTrends[0].topic,
       category: plan.category,
       title: plan.title,
       contentDocId: plan.contentDocId,
       existingCaption: plan.caption,
     });
+    console.log(`[AI System] Image uploaded + caption ready (${caption?.length ?? 0} chars)`);
 
-    // ── Step 6: moderation + quality scoring ──────────────────────────────
+    // ── Step 6: moderation + quality scoring ─────────────────────────────────
     const freshContent = await GeneratedContent.findById(plan.contentDocId);
     const modResult = await moderateAndScore(freshContent, topTrends[0].viralityScore);
 
     if (!modResult.approved) {
-      console.log(`[AI System] Content did not pass moderation — reason: ${modResult.reason}`);
+      console.log(`[AI System] Moderation rejected — reason: ${modResult.reason}`);
+      lastRunStatus = 'success'; // Not a crash — just a low-quality result
       return;
     }
 
-    // ── Step 7: publish to XR Wall (mode-aware) ──────────────────────────────
+    // ── Step 7: publish (mode-aware) ─────────────────────────────────────────
     if (aiMode === 'manual') {
-      console.log('[AI System] Ready to publish — awaiting admin approval (manual mode)');
+      // Leave it as 'approved' in DB — admin publishes manually from AI Center
+      console.log('[AI System] Manual mode — post queued, awaiting admin publish');
     } else {
-      // semi or auto: publish immediately
-      await publishToXR(plan.contentDocId);
-      console.log(`[AI System] Published automatically (mode: ${aiMode})`);
+      // 'semi' → publish + notify admins
+      // 'auto' → publish silently
+      const notifyOnPublish = aiMode === 'semi';
+      const io = notifyOnPublish ? getIO() : null;
+
+      await publishToXR(plan.contentDocId, {
+        notifyAdmins: notifyOnPublish,
+        io,
+      });
+      console.log(`[AI System] Auto-published (${aiMode} mode)`);
     }
 
-    console.log('[AI System] Pipeline complete');
+    lastRunStatus = 'success';
+    console.log('[AI System] Pipeline complete ✅');
   } catch (err) {
+    lastRunStatus = 'failed';
     console.error('[AI System ERROR]', err.message || err);
   } finally {
     isRunning = false;
@@ -104,7 +140,7 @@ const runAIPipeline = async () => {
 
 /**
  * Start the cron scheduler.
- * Call this once from server.js AFTER the DB connection is established.
+ * Call once from server.js after DB is connected.
  */
 export const startScheduler = () => {
   if (!cron.validate(aiConfig.CRON_INTERVAL)) {
@@ -118,5 +154,13 @@ export const startScheduler = () => {
     });
   });
 
-  console.log(`[AI System] Scheduler armed — running on "${aiConfig.CRON_INTERVAL}"`);
+  console.log(`[AI System] Scheduler armed — interval: "${aiConfig.CRON_INTERVAL}"`);
+};
+
+/**
+ * Trigger a single manual pipeline run (used for testing from admin panel).
+ */
+export const triggerManualRun = () => {
+  console.log('[AI System] Manual trigger requested');
+  return runAIPipeline();
 };

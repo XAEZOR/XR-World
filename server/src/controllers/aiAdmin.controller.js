@@ -8,15 +8,8 @@ import { buildImagePrompt } from '../ai-system/generators/promptBuilder.js';
 import { generateImage } from '../ai-system/generators/imageGenerator.js';
 import { uploadImageBuffer } from '../ai-system/publisher/cloudinaryUploader.js';
 import { generateCaption } from '../ai-system/generators/captionGenerator.js';
+import { getSchedulerState, triggerManualRun } from '../ai-system/scheduler/cronScheduler.js';
 
-// Shared scheduler state reference (module-level flag read from the scheduler)
-let _lastRun = null;
-let _isRunning = false;
-
-export const setSchedulerMeta = (isRunning, lastRun) => {
-  _isRunning = isRunning;
-  _lastRun = lastRun;
-};
 
 /**
  * GET /api/admin/ai/status
@@ -28,10 +21,12 @@ export const getStatus = async (req, res) => {
     const totalGenerated = await GeneratedContent.countDocuments();
     const totalPublished = await GeneratedContent.countDocuments({ status: 'published' });
     const pendingApproval = await GeneratedContent.countDocuments({ status: 'approved' });
+    const { isRunning, lastRun, lastRunStatus } = getSchedulerState();
 
     res.json({
-      isRunning: _isRunning,
-      lastRun: _lastRun,
+      isRunning,
+      lastRun,
+      lastRunStatus,
       aiPostingEnabled: settings?.aiPostingEnabled ?? false,
       aiMode: settings?.aiMode ?? 'manual',
       totalGenerated,
@@ -242,6 +237,26 @@ export const getFailedJobs = async (req, res) => {
       .sort({ updatedAt: -1 })
       .limit(30);
     res.json({ failed });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * POST /api/admin/ai/trigger
+ * Immediately fire a pipeline run (ignores the cron schedule).
+ */
+export const triggerRun = async (req, res) => {
+  try {
+    const { isRunning } = getSchedulerState();
+    if (isRunning) {
+      return res.status(409).json({ error: 'Pipeline is already running — try again shortly' });
+    }
+    // Fire and don't await — pipeline runs in background
+    triggerManualRun().catch((err) =>
+      console.error('[Admin] Manual trigger failed:', err.message)
+    );
+    res.json({ success: true, message: 'Pipeline triggered — check server logs' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

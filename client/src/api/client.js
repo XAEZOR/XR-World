@@ -183,4 +183,5 @@ export const aiAdminApi = {
   reject: (id) => api.post(`/admin/ai/reject/${id}`),
   publish: (id) => api.post(`/admin/ai/publish/${id}`),
   regenerate: (id) => api.post(`/admin/ai/regenerate/${id}`),
+  trigger: () => api.post('/admin/ai/trigger'),
 };

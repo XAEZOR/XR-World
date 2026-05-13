@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import {
   SmartToy, Timeline, CheckCircle, PendingActions, PublishedWithChanges,
-  WarningAmber, Refresh, PowerSettingsNew,
+  WarningAmber, Refresh, PowerSettingsNew, PlayArrow,
 } from '@mui/icons-material';
 import { aiAdminApi } from '../../api/client';
 import AIContentCard from '../../components/AIContentCard';
@@ -73,6 +73,8 @@ export default function AICenterPage() {
   const [loading, setLoading] = useState(true);
   const [settingUpdating, setSettingUpdating] = useState(false);
 
+  const [triggering, setTriggering] = useState(false);
+
   const loadAll = useCallback(async () => {
     try {
       const [statusRes, queueRes, failedRes, settingsRes] = await Promise.allSettled([
@@ -123,6 +125,20 @@ export default function AICenterPage() {
     }
   };
 
+  const handleTrigger = async () => {
+    setTriggering(true);
+    try {
+      await aiAdminApi.trigger();
+      toast.success('🚀 Pipeline triggered — check logs');
+      // Auto-refresh after 3s to show updated status
+      setTimeout(loadAll, 3000);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to trigger');
+    } finally {
+      setTriggering(false);
+    }
+  };
+
   const pendingQueue = queue.filter((c) => c.status === 'pending');
   const approvedQueue = queue.filter((c) => c.status === 'approved');
 
@@ -164,6 +180,23 @@ export default function AICenterPage() {
           <IconButton onClick={loadAll} sx={{ ml: 'auto', color: '#71717a' }}>
             <Refresh />
           </IconButton>
+        </Tooltip>
+        <Tooltip title="Manually trigger one pipeline run now">
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<PlayArrow />}
+            onClick={handleTrigger}
+            disabled={triggering || status?.isRunning}
+            sx={{
+              borderColor: '#6366f144',
+              color: '#818cf8',
+              fontSize: '0.72rem',
+              '&:hover': { borderColor: '#6366f1', background: 'rgba(99,102,241,0.08)' },
+            }}
+          >
+            {triggering || status?.isRunning ? 'Running…' : 'Run Pipeline'}
+          </Button>
         </Tooltip>
       </Box>
 

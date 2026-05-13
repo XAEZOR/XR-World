@@ -12,6 +12,7 @@ import {
   updateAISettings,
   getAgents,
   getFailedJobs,
+  triggerRun,
 } from '../controllers/aiAdmin.controller.js';
 
 const router = Router();
@@ -30,6 +31,9 @@ router.post('/approve/:id', approveContent);
 router.post('/reject/:id', rejectContent);
 router.post('/publish/:id', publishContent);
 router.post('/regenerate/:id', regenerateContent);
+
+// Manual pipeline trigger
+router.post('/trigger', triggerRun);
 
 // Failed jobs
 router.get('/failed', getFailedJobs);
