@@ -17,6 +17,9 @@ import app from './src/app.js';
 const httpServer = createServer(app);
 
 const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
+if (!allowedOrigins.includes('https://xr-world.vercel.app')) {
+  allowedOrigins.push('https://xr-world.vercel.app');
+}
 
 const io = new Server(httpServer, {
   cors: {

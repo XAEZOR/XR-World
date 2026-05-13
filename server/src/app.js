@@ -29,6 +29,9 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // Support multiple allowed origins (comma-separated in CLIENT_URL)
 const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
+if (!allowedOrigins.includes('https://xr-world.vercel.app')) {
+  allowedOrigins.push('https://xr-world.vercel.app');
+}
 
 app.use(cors({
   origin: (origin, callback) => {
