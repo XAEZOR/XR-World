@@ -5,7 +5,7 @@ import {
 import {
   CheckCircle, Cancel, Publish, Refresh, SmartToy,
 } from '@mui/icons-material';
-import { aiAdminApi } from '../../api/client';
+import { aiAdminApi } from '../api/client';
 import toast from 'react-hot-toast';
 
 const CATEGORY_COLORS = {
