@@ -16,7 +16,7 @@ import app from './src/app.js';
 
 const httpServer = createServer(app);
 
-const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim());
+const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
 
 const io = new Server(httpServer, {
   cors: {

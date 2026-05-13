@@ -28,13 +28,14 @@ const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // Support multiple allowed origins (comma-separated in CLIENT_URL)
-const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim());
+const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
 
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, curl, Render health checks)
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
+    console.warn(`⚠️ CORS blocked request from origin: "${origin}". Allowed origins are:`, allowedOrigins);
     return callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
