@@ -7,8 +7,8 @@ import {
   SmartToy, Timeline, CheckCircle, PendingActions, PublishedWithChanges,
   WarningAmber, Refresh, PowerSettingsNew, PlayArrow,
 } from '@mui/icons-material';
-import { aiAdminApi } from '../../api/client';
-import AIContentCard from '../../components/AIContentCard';
+import { aiAdminApi } from '../api/client';
+import AIContentCard from '../components/AIContentCard';
 import toast from 'react-hot-toast';
 
 // ── Stat card component ───────────────────────────────────────────────────────
