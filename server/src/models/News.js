@@ -15,6 +15,7 @@ const newsSchema = new mongoose.Schema(
     ],
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     isDeleted: { type: Boolean, default: false },
+    createdByAI: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
