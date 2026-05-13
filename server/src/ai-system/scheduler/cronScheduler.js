@@ -2,6 +2,12 @@ import cron from 'node-cron';
 import { aiConfig } from '../config/aiConfig.js';
 import { collectTrends } from '../trend-engine/trendAnalyzer.js';
 import { planContent } from '../planner/contentPlanner.js';
+import { buildImagePrompt } from '../generators/promptBuilder.js';
+import { generateImage } from '../generators/imageGenerator.js';
+import { uploadImageBuffer } from '../publisher/cloudinaryUploader.js';
+import { generateCaption } from '../generators/captionGenerator.js';
+import { moderateAndScore } from '../moderation/qualityScorer.js';
+import { GeneratedContent } from '../../models/GeneratedContent.js';
 
 /**
  * Module-level lock — prevents concurrent pipeline runs.
@@ -41,14 +47,37 @@ const runAIPipeline = async () => {
     }
     console.log(`[AI System] Content plan ready — category: ${plan.category}, creator: ${plan.creatorType}`);
 
-    // ── Step 5 (coming next): image generation ──────────────────────────────
-    // const imageUrl = await generateAndUploadImage(plan);
+    // ── Step 5: image generation + upload + caption ──────────────────────────
+    const enhancedPrompt = buildImagePrompt(plan.imagePrompt, plan.category);
+    const { buffer, filename } = await generateImage(enhancedPrompt);
+    const imageUrl = await uploadImageBuffer(buffer, filename);
 
-    // ── Step 6 (coming next): moderation + quality scoring ──────────────────
-    // await moderateAndScore(plan, imageUrl);
+    // Update GeneratedContent with the CDN image URL
+    await GeneratedContent.findByIdAndUpdate(plan.contentDocId, {
+      generatedImageUrl: imageUrl,
+    });
+
+    // Generate / refine the caption using LLM
+    const { caption, hashtags } = await generateCaption({
+      topic: topTrends[0].topic,
+      category: plan.category,
+      title: plan.title,
+      contentDocId: plan.contentDocId,
+      existingCaption: plan.caption,
+    });
+
+    // ── Step 6: moderation + quality scoring ──────────────────────────────
+    const freshContent = await GeneratedContent.findById(plan.contentDocId);
+    const modResult = await moderateAndScore(freshContent, topTrends[0].viralityScore);
+
+    if (!modResult.approved) {
+      console.log(`[AI System] Content did not pass moderation — reason: ${modResult.reason}`);
+      return;
+    }
 
     // ── Step 7 (coming next): publish to XR Wall ────────────────────────────
     // await publishToXR(plan.contentDocId);
+    console.log(`[AI System] Ready to publish — awaiting admin approval (manual mode)`);
 
     console.log('[AI System] Pipeline complete');
   } catch (err) {
