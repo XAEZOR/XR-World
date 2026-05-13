@@ -133,7 +133,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
 
       {msg.hasFile && msg.fileId && (
         <Box sx={{ borderRadius: 1, overflow: 'hidden', mb: 1.5, width: '100%' }}>
-          <img src={getMediaUrl(msg.fileId.fileName)} alt="attachment" style={{ width: '100%', maxHeight: 400, objectFit: 'contain', display: 'block', background: 'var(--bg-900)' }} />
+          <img src={getMediaUrl(msg.fileId.url || msg.fileId.fileName)} alt="attachment" style={{ width: '100%', maxHeight: 400, objectFit: 'contain', display: 'block', background: 'var(--bg-900)' }} />
         </Box>
       )}
 

@@ -1,6 +1,7 @@
 import { News } from '../models/News.js';
 import { Friend } from '../models/Friend.js';
 import { Upload } from '../models/Upload.js';
+import { uploadToCloudinary } from '../utils/cloudinary.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -32,7 +33,7 @@ export const getFeed = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(Number(limit))
       .populate('author', 'username avatar rank')
-      .populate('fileId', 'fileName')
+      .populate('fileId', 'fileName url')
       .populate('replies.author', 'username avatar rank');
 
     const total = await News.countDocuments({
@@ -56,13 +57,22 @@ export const createPost = async (req, res) => {
 
     let uploadId = null;
     if (req.file) {
+      let url;
+      try {
+        url = await uploadToCloudinary(req.file.path, 'image');
+      } catch (err) {
+        return res.status(500).json({ error: 'Failed to upload image' });
+      }
+      
+      if (!url) return res.status(500).json({ error: 'Failed to upload image' });
+
       const up = await Upload.create({
         fileName: req.file.filename,
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
         zone: 'wall',
         uploader: req.user._id,
-        url: `/uploads/${req.file.filename}`
+        url: url
       });
       uploadId = up._id;
     }
@@ -76,7 +86,7 @@ export const createPost = async (req, res) => {
 
     const populated = await News.findById(post._id)
       .populate('author', 'username avatar rank')
-      .populate('fileId', 'fileName');
+      .populate('fileId', 'fileName url');
 
     res.status(201).json({ post: populated });
   } catch (err) {
