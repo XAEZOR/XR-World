@@ -7,6 +7,11 @@ import { Setting } from './src/models/Setting.js';
 import { Room } from './src/models/Room.js';
 import { User } from './src/models/User.js';
 import './src/models/Upload.js'; // Ensure Upload model is registered
+import { AIAgent, seedAIAgents } from './src/models/AIAgent.js';
+import './src/models/TrendCache.js';
+import './src/models/GeneratedContent.js';
+import './src/models/AIPerformance.js';
+import { startScheduler } from './src/ai-system/scheduler/cronScheduler.js';
 import app from './src/app.js';
 
 const httpServer = createServer(app);
@@ -100,8 +105,14 @@ const bootstrap = async () => {
     }
   }
 
+  // Seed AI agent personas
+  await seedAIAgents();
+
   // Initialize Socket.IO
   initSocket(io);
+
+  // Start AI content pipeline scheduler
+  startScheduler();
 
   httpServer.listen(env.PORT, () => {
     console.log(`🚀 Server running on port ${env.PORT} [${env.NODE_ENV}]`);
