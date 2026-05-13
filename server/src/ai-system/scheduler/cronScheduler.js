@@ -8,6 +8,8 @@ import { uploadImageBuffer } from '../publisher/cloudinaryUploader.js';
 import { generateCaption } from '../generators/captionGenerator.js';
 import { moderateAndScore } from '../moderation/qualityScorer.js';
 import { GeneratedContent } from '../../models/GeneratedContent.js';
+import { publishToXR } from '../publisher/xrPublisher.js';
+import { Setting } from '../../models/Setting.js';
 
 /**
  * Module-level lock — prevents concurrent pipeline runs.
@@ -30,6 +32,14 @@ const runAIPipeline = async () => {
   isRunning = true;
 
   try {
+    // ── Kill-switch check ──────────────────────────────────────────────────────
+    const settings = await Setting.findOne({ key: 'global' });
+    if (!settings?.aiPostingEnabled) {
+      console.log('[AI System] Posting disabled — skipping');
+      return;
+    }
+    const aiMode = settings.aiMode || 'manual';
+
     console.log('[AI System] Pipeline started');
 
     // ── Step 3: collect trending topics ─────────────────────────────────────
@@ -75,9 +85,14 @@ const runAIPipeline = async () => {
       return;
     }
 
-    // ── Step 7 (coming next): publish to XR Wall ────────────────────────────
-    // await publishToXR(plan.contentDocId);
-    console.log(`[AI System] Ready to publish — awaiting admin approval (manual mode)`);
+    // ── Step 7: publish to XR Wall (mode-aware) ──────────────────────────────
+    if (aiMode === 'manual') {
+      console.log('[AI System] Ready to publish — awaiting admin approval (manual mode)');
+    } else {
+      // semi or auto: publish immediately
+      await publishToXR(plan.contentDocId);
+      console.log(`[AI System] Published automatically (mode: ${aiMode})`);
+    }
 
     console.log('[AI System] Pipeline complete');
   } catch (err) {

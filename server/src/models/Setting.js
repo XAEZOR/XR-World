@@ -35,6 +35,11 @@ const settingSchema = new mongoose.Schema({
   // Player
   defaultPlayerId: { type: mongoose.Schema.Types.ObjectId, default: null },
 
+  // AI Content Pipeline settings
+  aiPostingEnabled: { type: Boolean, default: false },
+  aiMode: { type: String, enum: ['manual', 'semi', 'auto'], default: 'manual' },
+  schedulerInterval: { type: String, default: '0 */3 * * *' },
+
   version: { type: String, default: '1.0.0' },
 });
 
