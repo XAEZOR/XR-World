@@ -4,6 +4,7 @@ import { Box, Paper, TextField, Button, Typography, Alert, CircularProgress } fr
 import { useAuthStore } from '../store/authStore';
 import { motion } from 'framer-motion';
 import background from '../../assets/images/background.png';
+import logoz from '../../assets/images/logo.png';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -15,7 +16,7 @@ export default function LoginPage() {
   };
 
   return (
-    <Box 
+    <Box
       component={motion.div}
       initial={{ opacity: 0, filter: 'blur(10px)', scale: 1.05 }}
       animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
@@ -47,7 +48,7 @@ export default function LoginPage() {
         >
           {/* Logo */}
           <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <img src="../../assets/images/logo.png" alt="XRworld" style={{ width: '100%', height: '90%' }} />
+            <img src="logoz" alt="XRworld" style={{ width: '100%', height: '90%' }} />
             <Typography variant="body2" color="var(--text-primary)" fontWeight={600} fontSize={28} mt={0.5}>
               Sign in to your account
             </Typography>
