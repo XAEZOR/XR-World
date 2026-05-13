@@ -14,6 +14,8 @@ import toast from 'react-hot-toast';
 
 import { getRankInfo, RANK_INFO } from '../constants/ranks';
 import RankIcon from './RankIcon';
+import { getMediaUrl } from '../utils/media.js';
+
 
 export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenInbox, onOpenProfile }) {
   const { user } = useAuthStore();
@@ -165,7 +167,7 @@ export default function UserContextMenu({ anchorEl, onClose, targetUser, onOpenI
           )}
 
           <Avatar
-            src={targetUser.avatar ? `/uploads/${targetUser.avatar}` : undefined}
+            src={targetUser.avatar ? getMediaUrl(targetUser.avatar) : undefined}
             sx={{ width: 64, height: 64, mx: 'auto', mb: 1, border: '2px solid var(--border)' }}
           >
             {targetUser.username?.[0]?.toUpperCase()}

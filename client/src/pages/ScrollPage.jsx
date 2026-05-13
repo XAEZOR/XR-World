@@ -9,6 +9,8 @@ import { useAuthStore } from '../store/authStore';
 import { getRankInfo } from '../constants/ranks';
 import RankIcon from '../components/RankIcon';
 import toast from 'react-hot-toast';
+import { getMediaUrl } from '../utils/media.js';
+
 
 const Ico = ({ icon, size = 24, color, variant = 'stroke' }) => (
   <HugeiconsIcon icon={icon} width={size} height={size} color={color} variant={variant} />
@@ -122,7 +124,7 @@ function CommentPanel({ video, onClose, onCommented }) {
           {comments.length === 0 && <Typography color="var(--text-secondary)" textAlign="center" mt={4}>No comments yet</Typography>}
           {comments.map((c, i) => (
             <Box key={i} sx={{ display: 'flex', gap: 1.5 }}>
-              <Avatar src={c.author?.avatar ? `/uploads/${c.author.avatar}` : undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
+              <Avatar src={c.author?.avatar ? getMediaUrl(c.author.avatar) : undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
                 {c.author?.username?.[0]?.toUpperCase()}
               </Avatar>
               <Box>
@@ -239,7 +241,7 @@ function VideoCard({ video, isActive, autoplay, isMuted, onLike, onDelete, onCom
       {/* Bottom gradient overlay */}
       <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(transparent, rgba(0,0,0,0.85))', p: 2, pr: 10 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-          <Avatar src={video?.uploader?.avatar ? `/uploads/${video.uploader.avatar}` : undefined}
+          <Avatar src={video?.uploader?.avatar ? getMediaUrl(video.uploader.avatar) : undefined}
             sx={{ width: 36, height: 36, border: `2px solid ${rankInfo.color}` }}>
             {video?.uploader?.username?.[0]?.toUpperCase()}
           </Avatar>

@@ -65,6 +65,8 @@ import HomeTab from './tabs/HomeTab';
 import ExploreTab from './tabs/ExploreTab';
 import WatchTab from './tabs/WatchTab';
 import ReadTab from './tabs/ReadTab';
+import { getMediaUrl } from '../utils/media.js';
+
 
 dayjs.extend(relativeTime);
 
@@ -225,7 +227,7 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
                   onClick={(e) => handleFriendClick(e, f)}
                   sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 0.8, cursor: 'pointer', borderRadius: 1.5, mx: 0.5, transition: 'all 0.15s', '&:hover': { background: 'var(--bg-700)' } }}
                 >
-                  <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined}
+                  <Avatar src={f.avatar ? getMediaUrl(f.avatar) : undefined}
                     sx={{ width: 32, height: 32, fontSize: 13, border: `2px solid ${info.color}44` }}>
                     {f.username?.[0]?.toUpperCase()}
                   </Avatar>
@@ -252,7 +254,7 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
         {selectedFriend && (
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, borderBottom: '1px solid var(--border)' }}>
-              <Avatar src={selectedFriend.avatar ? `/uploads/${selectedFriend.avatar}` : undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
+              <Avatar src={selectedFriend.avatar ? getMediaUrl(selectedFriend.avatar) : undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
                 {selectedFriend.username?.[0]?.toUpperCase()}
               </Avatar>
               <Typography variant="body2" fontWeight={700} color="var(--text-primary)" noWrap>{selectedFriend.username}</Typography>
@@ -454,7 +456,7 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
             return (
               <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: 'var(--bg-700)' } }}
                 onClick={() => onOpenConversation(f)}>
-                <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined}
+                <Avatar src={f.avatar ? getMediaUrl(f.avatar) : undefined}
                   sx={{ width: 34, height: 34, border: `2px solid ${rankInfo.color}55`, cursor: 'pointer' }}
                   onClick={(e) => { e.stopPropagation(); onOpenProfile(f); }}>
                   {f.username?.[0]?.toUpperCase()}
@@ -484,7 +486,7 @@ function DMDropdown({ anchorEl, onClose, onOpenConversation, onOpenProfile }) {
               <Box key={conv.partnerId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, cursor: 'pointer', '&:hover': { background: 'var(--bg-700)' } }}
                 onClick={() => onOpenConversation({ ...p, _id: conv.partnerId })}>
                 <Badge badgeContent={conv.unreadCount || 0} color="error" max={99}>
-                  <Avatar src={p?.avatar ? `/uploads/${p.avatar}` : undefined}
+                  <Avatar src={p?.avatar ? getMediaUrl(p.avatar) : undefined}
                     sx={{ width: 34, height: 34, border: `2px solid ${rankInfo.color}55` }}>
                     {p?.username?.[0]?.toUpperCase()}
                   </Avatar>
@@ -598,7 +600,7 @@ function NotificationDropdown({ anchorEl, onClose }) {
                 display: 'flex', gap: 1.5, alignItems: 'flex-start'
               }}
             >
-              <Avatar src={notif.notifier?.avatar ? `/uploads/${notif.notifier.avatar}` : undefined}
+              <Avatar src={notif.notifier?.avatar ? getMediaUrl(notif.notifier.avatar) : undefined}
                 sx={{ width: 36, height: 36, fontSize: 14, mt: 0.3 }}>
                 {notif.notifier?.username?.[0]?.toUpperCase() || typeIcon(notif.type)}
               </Avatar>
@@ -735,7 +737,7 @@ export default function ChatPage() {
             transition: 'background 0.2s',
           }}
         >
-          <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined} sx={{ width: 38, height: 38, fontSize: 15, border: '2px solid var(--brand)' }}>
+          <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 38, height: 38, fontSize: 15, border: '2px solid var(--brand)' }}>
             {user?.username?.[0]?.toUpperCase()}
           </Avatar>
           <Box minWidth={0}>

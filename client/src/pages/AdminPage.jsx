@@ -9,6 +9,8 @@ import toast from 'react-hot-toast';
 import { getRankInfo } from '../constants/ranks';
 import RankIcon from '../components/RankIcon';
 import AICenterPage from './AICenterPage';
+import { getMediaUrl } from '../utils/media.js';
+
 
 export default function AdminPage() {
   const [tab, setTab] = useState(0);
@@ -102,7 +104,7 @@ export default function AdminPage() {
                     <TableRow key={u._id} sx={{ '& td': { borderColor: '#1f1f23' } }}>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 28, height: 28, fontSize: 11 }}>
+                          <Avatar src={u.avatar ? getMediaUrl(u.avatar) : undefined} sx={{ width: 28, height: 28, fontSize: 11 }}>
                             {u.username?.[0]}
                           </Avatar>
                           <Box>

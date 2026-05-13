@@ -17,6 +17,8 @@ import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
 import RankIcon from './RankIcon';
+import { getMediaUrl } from '../utils/media.js';
+
 
 const GENDER_LABELS = { 0: 'Not specified', 1: 'Male', 2: 'Female' };
 
@@ -352,7 +354,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
             friendsList.map(f => (
               <Box key={f._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid var(--border)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Avatar src={f.avatar ? `/uploads/${f.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{f.username?.[0]}</Avatar>
+                  <Avatar src={f.avatar ? getMediaUrl(f.avatar) : undefined} sx={{ width: 32, height: 32 }}>{f.username?.[0]}</Avatar>
                   <Typography variant="body2" fontWeight={600}>{f.username}</Typography>
                 </Box>
                 <Button size="small" color="error" variant="outlined"
@@ -384,7 +386,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
             ignoresList.map(u => (
               <Box key={u._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderBottom: '1px solid var(--border)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Avatar src={u.avatar ? `/uploads/${u.avatar}` : undefined} sx={{ width: 32, height: 32 }}>{u.username?.[0]}</Avatar>
+                  <Avatar src={u.avatar ? getMediaUrl(u.avatar) : undefined} sx={{ width: 32, height: 32 }}>{u.username?.[0]}</Avatar>
                   <Typography variant="body2" fontWeight={600}>{u.username}</Typography>
                 </Box>
                 <Button size="small" color="primary" variant="outlined"
@@ -527,7 +529,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
       {/* Avatar + Name */}
       <Box sx={{ px: 3, display: 'flex', alignItems: 'flex-end', mb: 2, gap: 2, pt: 1 }}>
         <Box sx={{ position: 'relative', flexShrink: 0, mt: -7 }}>
-          <Avatar src={displayUser.avatar ? `/uploads/${displayUser.avatar}` : undefined}
+          <Avatar src={displayUser.avatar ? getMediaUrl(displayUser.avatar) : undefined}
             sx={{ width: 96, height: 96, border: `4px solid ${rankInfo.color}`, background: 'var(--bg-600)', fontSize: 34 }}>
             {displayUser.username?.[0]?.toUpperCase()}
           </Avatar>

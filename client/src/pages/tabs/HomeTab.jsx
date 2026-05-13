@@ -12,6 +12,8 @@ import { getRankInfo } from '../../constants/ranks';
 import RankIcon from '../../components/RankIcon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import * as HugeIcons from '@hugeicons/core-free-icons';
+import { getMediaUrl } from '../../utils/media.js';
+
 
 dayjs.extend(relativeTime);
 
@@ -105,7 +107,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
         <Avatar
-          src={msg.userId?.avatar ? `/uploads/${msg.userId.avatar}` : undefined}
+          src={msg.userId?.avatar ? getMediaUrl(msg.userId.avatar) : undefined}
           sx={{ width: 40, height: 40, cursor: 'pointer' }}
           onClick={(e) => msg.onAvatarClick && msg.onAvatarClick(e, msg.userId)}
         >
@@ -131,7 +133,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
 
       {msg.hasFile && msg.fileId && (
         <Box sx={{ borderRadius: 1, overflow: 'hidden', mb: 1.5, width: '100%' }}>
-          <img src={`/uploads/${msg.fileId.fileName}`} alt="attachment" style={{ width: '100%', maxHeight: 400, objectFit: 'contain', display: 'block', background: 'var(--bg-900)' }} />
+          <img src={getMediaUrl(msg.fileId.fileName)} alt="attachment" style={{ width: '100%', maxHeight: 400, objectFit: 'contain', display: 'block', background: 'var(--bg-900)' }} />
         </Box>
       )}
 
@@ -160,7 +162,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
             const replyRank = getRankInfo(reply.author?.rank);
             return (
               <Box key={i} sx={{ display: 'flex', gap: 1, p: 1, borderRadius: 2 }}>
-                <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 28, height: 28, fontSize: 12 }}>
+                <Avatar src={reply.author?.avatar ? getMediaUrl(reply.author.avatar) : undefined} sx={{ width: 28, height: 28, fontSize: 12 }}>
                   {reply.author?.username?.[0]?.toUpperCase()}
                 </Avatar>
                 <Box sx={{ background: 'var(--bg-700)', borderRadius: 4, px: 2, py: 1 }}>
@@ -175,7 +177,7 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
             );
           })}
           <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-            <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined} sx={{ width: 28, height: 28, fontSize: 12 }}>
+            <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 28, height: 28, fontSize: 12 }}>
               {user?.username?.[0]?.toUpperCase()}
             </Avatar>
             <TextField
@@ -365,7 +367,7 @@ function MessageInput({ roomId }) {
       }}
     >
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-        <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined} sx={{ width: 40, height: 40 }}>
+        <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 40, height: 40 }}>
           {user?.username?.[0]?.toUpperCase()}
         </Avatar>
         <TextField

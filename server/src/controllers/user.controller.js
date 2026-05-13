@@ -1,6 +1,7 @@
 import { User } from '../models/User.js';
 import { Friend } from '../models/Friend.js';
 import { Upload } from '../models/Upload.js';
+import { uploadToCloudinary } from '../utils/cloudinary.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -106,21 +107,29 @@ export const getOnlineUsers = async (req, res) => {
 export const uploadAvatar = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
-    const fileName = req.file.filename;
+
+    let url;
+    try {
+      url = await uploadToCloudinary(req.file.path, 'image');
+    } catch (error) {
+      return res.status(500).json({ error: 'Failed to upload avatar to cloud' });
+    }
+
+    if (!url) {
+      return res.status(500).json({ error: 'Failed to upload avatar to cloud' });
+    }
 
     const user = await User.findById(req.user._id);
-    if (user.avatar) {
-      // Remove old avatar if exists
-      const oldPath = path.join(process.cwd(), 'uploads', user.avatar);
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-    }
     
-    user.avatar = fileName;
+    // We no longer try to delete old files from local fs since they might be Cloudinary URLs
+    // Or if we want to delete from Cloudinary we could extract public_id, but it's optional
+    
+    user.avatar = url;
     await user.save();
 
     await Upload.create({
-      fileName, originalName: req.file.originalname, mimeType: req.file.mimetype,
-      zone: 'avatar', uploader: user._id, url: `/uploads/${fileName}`
+      fileName: req.file.filename, originalName: req.file.originalname, mimeType: req.file.mimetype,
+      zone: 'avatar', uploader: user._id, url: url
     });
 
     res.json({ user: user.toPublicJSON() });
@@ -135,21 +144,26 @@ export const uploadAvatar = async (req, res) => {
 export const uploadCover = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
-    const fileName = req.file.filename;
+    
+    let url;
+    try {
+      url = await uploadToCloudinary(req.file.path, 'image');
+    } catch (error) {
+      return res.status(500).json({ error: 'Failed to upload cover to cloud' });
+    }
+
+    if (!url) {
+      return res.status(500).json({ error: 'Failed to upload cover to cloud' });
+    }
 
     const user = await User.findById(req.user._id);
-    if (user.cover) {
-      // Remove old cover
-      const oldPath = path.join(process.cwd(), 'uploads', user.cover);
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-    }
     
-    user.cover = fileName;
+    user.cover = url;
     await user.save();
 
     await Upload.create({
-      fileName, originalName: req.file.originalname, mimeType: req.file.mimetype,
-      zone: 'cover', uploader: user._id, url: `/uploads/${fileName}`
+      fileName: req.file.filename, originalName: req.file.originalname, mimeType: req.file.mimetype,
+      zone: 'cover', uploader: user._id, url: url
     });
 
     res.json({ user: user.toPublicJSON() });

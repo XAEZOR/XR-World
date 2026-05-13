@@ -20,6 +20,8 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import toast from 'react-hot-toast';
 import RankIcon from '../components/RankIcon';
 import { getRankInfo } from '../constants/ranks';
+import { getMediaUrl } from '../utils/media.js';
+
 
 dayjs.extend(relativeTime);
 
@@ -110,7 +112,7 @@ export default function FeedPage({ onBack }) {
       {/* Post Composer */}
       <Box sx={{ background: 'var(--bg-800)', p: 2, borderRadius: 2, border: '1px solid var(--border)', mb: 4 }}>
         <Box sx={{ display: 'flex', gap: 2 }}>
-          <Avatar src={user?.avatar ? `/uploads/${user.avatar}` : undefined}>
+          <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined}>
             {user?.username?.[0]?.toUpperCase()}
           </Avatar>
           <TextField 
@@ -184,7 +186,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
       
       {/* Header */}
       <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Avatar src={post.author?.avatar ? `/uploads/${post.author.avatar}` : undefined}>
+        <Avatar src={post.author?.avatar ? getMediaUrl(post.author.avatar) : undefined}>
           {post.author?.username?.[0]?.toUpperCase()}
         </Avatar>
         <Box sx={{ flex: 1 }}>
@@ -210,7 +212,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
       {/* Image */}
       {post.hasFile && post.fileId && (
         <Box sx={{ width: '100%', maxHeight: 500, background: '#09090b', display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
-          <img src={`/uploads/${post.fileId.fileName}`} alt="post content" style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }} />
+          <img src={getMediaUrl(post.fileId.fileName)} alt="post content" style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }} />
         </Box>
       )}
 
@@ -253,7 +255,7 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
         <Box sx={{ background: 'var(--bg-900)', p: 2 }}>
           {post.replies.map((reply, i) => (
             <Box key={i} sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
-              <Avatar src={reply.author?.avatar ? `/uploads/${reply.author.avatar}` : undefined} sx={{ width: 28, height: 28 }}>
+              <Avatar src={reply.author?.avatar ? getMediaUrl(reply.author.avatar) : undefined} sx={{ width: 28, height: 28 }}>
                 {reply.author?.username?.[0]?.toUpperCase()}
               </Avatar>
               <Box sx={{ background: 'var(--bg-700)', px: 2, py: 1, borderRadius: 2, color: 'var(--text-primary)' }}>

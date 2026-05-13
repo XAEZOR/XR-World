@@ -13,6 +13,8 @@ import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
 import { useThemeStore } from '../store/themeStore';
 import RankIcon from './RankIcon';
+import { getMediaUrl } from '../utils/media.js';
+
 
 export default function PrivateInboxModal({ open, onClose, initialTargetUser = null, onOpenProfile }) {
   const { user } = useAuthStore();
@@ -147,7 +149,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
             <Box sx={{ position: 'relative', cursor: 'pointer' }}
               onClick={() => onOpenProfile && onOpenProfile(activePartner)}>
               <Avatar
-                src={activePartner?.avatar ? `/uploads/${activePartner.avatar}` : undefined}
+                src={activePartner?.avatar ? getMediaUrl(activePartner.avatar) : undefined}
                 sx={{ width: 32, height: 32, border: `2px solid ${getRankInfo(activePartner?.rank).color}` }}
               >
                 {activePartner?.username?.[0]?.toUpperCase()}
@@ -197,7 +199,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                     <ListItemAvatar>
                       <Badge color="error" badgeContent={cov.unreadCount} max={99}>
                         <Avatar
-                          src={cov.partner?.avatar ? `/uploads/${cov.partner.avatar}` : undefined}
+                          src={cov.partner?.avatar ? getMediaUrl(cov.partner.avatar) : undefined}
                           sx={{ border: `2px solid ${rankInfo.color}` }}
                         >
                           {cov.partner?.username?.[0]?.toUpperCase()}
@@ -252,7 +254,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                   }}>
                     {!isOwn && (
                       <Avatar
-                        src={msg.from?.avatar ? `/uploads/${msg.from.avatar}` : undefined}
+                        src={msg.from?.avatar ? getMediaUrl(msg.from.avatar) : undefined}
                         sx={{ width: 26, height: 26, fontSize: 11, cursor: 'pointer', border: `1px solid ${rankInfo.color}`, flexShrink: 0 }}
                         onClick={() => onOpenProfile && onOpenProfile(msg.from)}
                       >
@@ -263,7 +265,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                       {msg.hasFile && msg.fileId && (
                         <Box sx={{ mb: 0.5, borderRadius: 2, overflow: 'hidden' }}>
                           <img
-                            src={`/uploads/${msg.fileId.fileName}`}
+                            src={getMediaUrl(msg.fileId.fileName)}
                             alt="attachment"
                             style={{ maxWidth: 240, maxHeight: 240, display: 'block', objectFit: 'contain', borderRadius: 8 }}
                           />
