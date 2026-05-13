@@ -6,9 +6,9 @@ import {
 import { Block, CheckCircle, VolumeOff, ExitToApp } from '@mui/icons-material';
 import { adminApi } from '../api/client';
 import toast from 'react-hot-toast';
-
 import { getRankInfo } from '../constants/ranks';
 import RankIcon from '../components/RankIcon';
+import AICenterPage from './AICenterPage';
 
 export default function AdminPage() {
   const [tab, setTab] = useState(0);
@@ -27,7 +27,7 @@ export default function AdminPage() {
   };
 
   const loadReports = async () => {
-    try { const res = await adminApi.getReports(); setReports(res.data.reports); } catch {}
+    try { const res = await adminApi.getReports(); setReports(res.data.reports); } catch { }
   };
 
   useEffect(() => { loadUsers(); }, []);
@@ -69,6 +69,7 @@ export default function AdminPage() {
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 3 }}>
           <Tab label="Users" />
           <Tab label="Reports" />
+          <Tab label="AI Center" />
         </Tabs>
 
         {tab === 0 && (
@@ -178,6 +179,8 @@ export default function AdminPage() {
             )}
           </Box>
         )}
+
+        {tab === 2 && <AICenterPage />}
       </Box>
     </Box>
   );

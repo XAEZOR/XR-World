@@ -171,3 +171,16 @@ export const videoApi = {
   incrementView: (id) => api.post(`/videos/${id}/view`),
   deleteVideo: (id) => api.delete(`/videos/${id}`),
 };
+
+export const aiAdminApi = {
+  getStatus: () => api.get('/admin/ai/status'),
+  getQueue: () => api.get('/admin/ai/queue'),
+  getFailed: () => api.get('/admin/ai/failed'),
+  getAgents: () => api.get('/admin/ai/agents'),
+  getSettings: () => api.get('/admin/ai/settings'),
+  updateSettings: (data) => api.patch('/admin/ai/settings', data),
+  approve: (id) => api.post(`/admin/ai/approve/${id}`),
+  reject: (id) => api.post(`/admin/ai/reject/${id}`),
+  publish: (id) => api.post(`/admin/ai/publish/${id}`),
+  regenerate: (id) => api.post(`/admin/ai/regenerate/${id}`),
+};
