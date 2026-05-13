@@ -1,5 +1,7 @@
 import cron from 'node-cron';
 import { aiConfig } from '../config/aiConfig.js';
+import { collectTrends } from '../trend-engine/trendAnalyzer.js';
+import { planContent } from '../planner/contentPlanner.js';
 
 /**
  * Module-level lock — prevents concurrent pipeline runs.
@@ -24,11 +26,20 @@ const runAIPipeline = async () => {
   try {
     console.log('[AI System] Pipeline started');
 
-    // ── Step 3 (coming next): collect trends ────────────────────────────────
-    // const topTrends = await collectTrends();
+    // ── Step 3: collect trending topics ─────────────────────────────────────
+    const topTrends = await collectTrends();
+    if (!topTrends || topTrends.length === 0) {
+      console.log('[AI System] No new trends found — pipeline done early');
+      return;
+    }
 
-    // ── Step 4 (coming next): content planner ───────────────────────────────
-    // const plan = await planContent(topTrends[0]);
+    // ── Step 4: content planner — plan for the top trend ────────────────────
+    const plan = await planContent(topTrends[0]);
+    if (!plan) {
+      console.log('[AI System] Content plan skipped (duplicate or error)');
+      return;
+    }
+    console.log(`[AI System] Content plan ready — category: ${plan.category}, creator: ${plan.creatorType}`);
 
     // ── Step 5 (coming next): image generation ──────────────────────────────
     // const imageUrl = await generateAndUploadImage(plan);
@@ -37,7 +48,7 @@ const runAIPipeline = async () => {
     // await moderateAndScore(plan, imageUrl);
 
     // ── Step 7 (coming next): publish to XR Wall ────────────────────────────
-    // await publishToXR(plan._id);
+    // await publishToXR(plan.contentDocId);
 
     console.log('[AI System] Pipeline complete');
   } catch (err) {
