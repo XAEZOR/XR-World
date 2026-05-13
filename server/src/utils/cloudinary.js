@@ -22,12 +22,16 @@ export const uploadToCloudinary = async (localFilePath, resourceType = 'auto') =
     
     let response;
     
-    // For large videos, we use upload_large
     if (resourceType === 'video') {
-      response = await cloudinary.uploader.upload_large(localFilePath, {
-        resource_type: 'video',
-        folder: 'xr-world-uploads',
-        chunk_size: 6000000, // 6MB chunks
+      response = await new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_large(localFilePath, {
+          resource_type: 'video',
+          folder: 'xr-world-uploads',
+          chunk_size: 6000000, // 6MB chunks
+        }, (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        });
       });
     } else {
       response = await cloudinary.uploader.upload(localFilePath, {
