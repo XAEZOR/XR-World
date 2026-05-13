@@ -1,4 +1,5 @@
 import { Video } from '../models/Video.js';
+import { uploadToCloudinary } from '../utils/cloudinary.js';
 
 const FILTER_MAP = {
   latest:         { createdAt: -1 },
@@ -81,7 +82,17 @@ export const uploadVideoFile = async (req, res) => {
 
     const { title = '', description = '' } = req.body;
     const fileName = req.file.filename;
-    const url = `/uploads/${fileName}`;
+    
+    let url;
+    try {
+      url = await uploadToCloudinary(req.file.path, 'video');
+    } catch (error) {
+      return res.status(500).json({ error: 'Failed to upload video to cloud' });
+    }
+
+    if (!url) {
+      return res.status(500).json({ error: 'Failed to upload video to cloud' });
+    }
 
     const video = await Video.create({
       uploader: req.user._id,

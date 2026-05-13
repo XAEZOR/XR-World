@@ -1,4 +1,5 @@
 import { Message } from '../models/Message.js';
+import { uploadToCloudinary } from '../utils/cloudinary.js';
 import { Room } from '../models/Room.js';
 import { Upload } from '../models/Upload.js';
 import mongoose from 'mongoose';
@@ -90,6 +91,17 @@ export const uploadChatAttachment = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
     
+    let url;
+    try {
+      url = await uploadToCloudinary(req.file.path, 'image');
+    } catch (error) {
+      return res.status(500).json({ error: 'Failed to upload image to cloud' });
+    }
+
+    if (!url) {
+      return res.status(500).json({ error: 'Failed to upload image to cloud' });
+    }
+
     // Save record to Upload collection
     const uploadDoc = await Upload.create({
       uploader: req.user._id,
@@ -98,10 +110,10 @@ export const uploadChatAttachment = async (req, res) => {
       mimeType: req.file.mimetype,
       size: req.file.size,
       zone: 'chat',
-      url: `/uploads/${req.file.filename}`
+      url: url
     });
 
-    res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName });
+    res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName, url: url });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
