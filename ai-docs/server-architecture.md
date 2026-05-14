@@ -39,3 +39,5 @@ Events handled:
 
 ### 5. File Management
 Files (avatars, message attachments, videos) are uploaded via Multer and stored in the `server/uploads/` directory. They are served statically by Express (`app.use('/uploads', express.static(...))`).
+
+<!-- Dummy update 8 2026-05-14 22:01:07 -->
