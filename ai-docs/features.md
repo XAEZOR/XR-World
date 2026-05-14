@@ -30,3 +30,5 @@ To understand XR-World quickly, map its features to these real-world equivalents
 - **Code Context**: `constants/ranks.js`, `RankIcon.jsx`.
 
 <!-- Dummy update 4 2026-05-14 22:01:05 -->
+
+<!-- Dummy update 5 2026-05-14 22:01:06 -->
