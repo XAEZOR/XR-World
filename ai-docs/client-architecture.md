@@ -40,3 +40,5 @@ Located in `client/src/store/`:
 The project strictly uses **Vanilla CSS** with CSS Variables (e.g., `--bg-800`, `--brand`, `--text-primary`) defined in `index.css`. Tailwind is configured but its use is minimized in favor of raw CSS for complex animations and glassmorphic designs. Material-UI components are styled using the `sx` prop to map to these CSS variables.
 
 <!-- Dummy update 2 2026-05-14 22:01:04 -->
+
+<!-- Dummy update 3 2026-05-14 22:01:04 -->
