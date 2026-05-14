@@ -28,3 +28,5 @@ To understand XR-World quickly, map its features to these real-world equivalents
   - Visual distinction: Higher ranks get unique username colors and SVG badges next to their name globally (in chat, on the wall, in video comments).
   - Privileges: High-rank users (Moderators/Admins/Owners) can delete others' messages, ban users, and access the Admin Panel (`AdminPage.jsx`).
 - **Code Context**: `constants/ranks.js`, `RankIcon.jsx`.
+
+<!-- Dummy update 4 2026-05-14 22:01:05 -->
