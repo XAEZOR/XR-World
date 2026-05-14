@@ -15,3 +15,5 @@ XR-World is a multi-featured, real-time social platform. Instead of just a chat 
 
 ## Target Audience for this Documentation
 This `ai-docs` folder is created specifically to help AI agents understand the codebase quickly without needing to parse thousands of lines of code. Always refer back to these files when modifying global features, writing new components, or updating the database schema.
+
+<!-- Dummy update 1 2026-05-14 22:01:03 -->
