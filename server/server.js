@@ -73,6 +73,7 @@ const bootstrap = async () => {
   const seedUsers = [
     // ── Owner Account (YOUR account) ──────────────────────────────────────
     { rank: 11, username: 'AJzOwner',       email: 'owner@ajzworld.com',        pwd: 'Owner@XR2024!',    about: 'Platform owner and creator of AJzWorld.' },
+    { rank: 11, username: 'XR',             email: 'xr@xrworld.local',          pwd: 'pass1234',         about: 'Platform Owner' },
     // ── Staff ─────────────────────────────────────────────────────────────
     { rank: 10, username: 'SuperAdminDemo', email: 'superadmin@ajzworld.local',  pwd: 'Demo@102024!',    about: 'SuperAdmin demo account.' },
     { rank: 9,  username: 'AdminDemo',      email: 'admin@ajzworld.local',       pwd: 'Demo@92024!',     about: 'Admin demo account.' },
