@@ -208,36 +208,9 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
 }
 
 function MessageList({ roomId, onUserClick }) {
-  const { messages, hasMoreHistory, historyOldestCursor, isLoadingHistory } = useChatStore();
-  const { prependHistory } = useChatStore();
+  const { messages, hasMoreHistory, isLoadingHistory } = useChatStore();
   const { user } = useAuthStore();
   const listRef = useRef(null);
-
-  const handleScroll = useCallback((e) => {
-    const el = e.currentTarget;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-    
-    if (nearBottom && hasMoreHistory && !isLoadingHistory) {
-      loadOlder();
-    }
-  }, [hasMoreHistory, isLoadingHistory]);
-
-  const loadOlder = async () => {
-    if (!hasMoreHistory || isLoadingHistory || !roomId || !historyOldestCursor) return;
-    useChatStore.setState({ isLoadingHistory: true });
-    try {
-      const list = listRef.current;
-      const res = await chatApi.history(roomId, { limit: 30, before: historyOldestCursor });
-      const older = res.data.messages;
-      prependHistory(
-        older,
-        res.data.hasMore,
-        older[0]?.createdAt ?? null
-      );
-    } catch {
-      useChatStore.setState({ isLoadingHistory: false });
-    }
-  };
 
   const handleDelete = async (messageId) => {
     try {
@@ -257,12 +230,8 @@ function MessageList({ roomId, onUserClick }) {
   return (
     <Box
       ref={listRef}
-      onScroll={handleScroll}
       sx={{
-        flex: 1,
-        minHeight: 0,
-        overflowY: 'auto',
-        overflowX: 'hidden',
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
         py: 1,
@@ -272,7 +241,6 @@ function MessageList({ roomId, onUserClick }) {
       <AnimatePresence initial={false}>
         {[...messages]
           .reverse()
-          .filter(msg => msg.type !== 'action__message')
           .map((msg) => (
           <motion.div
             key={msg._id}
@@ -296,11 +264,9 @@ function MessageList({ roomId, onUserClick }) {
           <CircularProgress size={24} sx={{ color: 'var(--brand)' }} />
         </Box>
       )}
-      {hasMoreHistory && !isLoadingHistory && (
+      {hasMoreHistory && !isLoadingHistory && messages.length >= 10 && (
         <Box sx={{ textAlign: 'center', py: 2 }}>
-          <Button variant="outlined" size="small" onClick={loadOlder} sx={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}>
-            Load more
-          </Button>
+          <Typography variant="body2" color="text.secondary">Scroll down to load older messages...</Typography>
         </Box>
       )}
     </Box>
@@ -436,11 +402,35 @@ function MessageInput({ roomId }) {
 }
 
 export default function HomeTab({ onUserClick }) {
-  const { currentRoom, typingUsers } = useChatStore();
+  const { currentRoom, typingUsers, hasMoreHistory, isLoadingHistory, historyOldestCursor, prependHistory } = useChatStore();
+
+  const loadOlder = async () => {
+    if (!hasMoreHistory || isLoadingHistory || !currentRoom?._id || !historyOldestCursor) return;
+    useChatStore.setState({ isLoadingHistory: true });
+    try {
+      const res = await chatApi.history(currentRoom._id, { limit: 30, before: historyOldestCursor });
+      const older = res.data.messages;
+      prependHistory(older, res.data.hasMore, older[0]?.createdAt ?? null);
+    } catch {
+      useChatStore.setState({ isLoadingHistory: false });
+    }
+  };
+
+  const handleScroll = useCallback((e) => {
+    const el = e.currentTarget;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+    
+    if (nearBottom && hasMoreHistory && !isLoadingHistory) {
+      loadOlder();
+    }
+  }, [hasMoreHistory, isLoadingHistory, currentRoom, historyOldestCursor]);
 
   if (currentRoom) {
     return (
-      <Box sx={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, minHeight: 0 }}>
+      <Box 
+        onScroll={handleScroll}
+        sx={{ width: '100%', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, minHeight: 0 }}
+      >
         <Box sx={{ width: '100%', maxWidth: 680, flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <MessageInput roomId={currentRoom._id} />
           <MessageList roomId={currentRoom._id} onUserClick={onUserClick} />

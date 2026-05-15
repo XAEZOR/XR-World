@@ -150,4 +150,32 @@ router.patch('/settings', auth, requireAdmin, async (req, res) => {
   res.json({ settings });
 });
 
+// Admin update user profile
+router.patch('/users/:id', auth, requireAdmin, async (req, res) => {
+  try {
+    const allowed = ['mood', 'about', 'age', 'gender', 'country', 'timezone',
+                     'privateMode', 'status', 'theme', 'usernameColor', 'usernameFont',
+                     'textColor', 'textBold', 'textFont', 'soundPrefs'];
+
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+    
+    // Check rank hierarchy constraints if not owner
+    if (req.user.rank < 11) {
+      if (target.rank >= 11) return res.status(403).json({ error: 'Cannot perform actions on an Owner' });
+      if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot modify a user of equal or higher rank' });
+    }
+
+    const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true });
+    res.json({ user: user.toPublicJSON() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 export default router;

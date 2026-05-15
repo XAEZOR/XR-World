@@ -12,7 +12,7 @@ import {
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
-import { userApi, friendApi } from '../api/client';
+import { userApi, friendApi, adminApi } from '../api/client';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { getRankInfo } from '../constants/ranks';
@@ -133,10 +133,22 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
           privacy: { privateMode: Number(form.privateMode) },
         };
         const payload = payloadMap[editSection];
-        if (payload) await userApi.updateProfile(payload);
+        if (payload) {
+          if (!isSelf && canEditOther) {
+            await adminApi.updateUserProfile(displayUser._id || displayUser.userId, payload);
+          } else {
+            await userApi.updateProfile(payload);
+          }
+        }
       }
-      const updatedRes = await userApi.getProfile(user._id);
-      updateUser(updatedRes.data.user);
+      
+      if (isSelf) {
+        const updatedRes = await userApi.getProfile(user._id);
+        updateUser(updatedRes.data.user);
+      } else {
+        const updatedRes = await userApi.getProfile(displayUser._id || displayUser.userId);
+        setLoadedProfile(updatedRes.data.user);
+      }
       toast.success('Saved!');
       setEditSection(null);
     } catch (err) {

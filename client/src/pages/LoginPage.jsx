@@ -48,7 +48,7 @@ export default function LoginPage() {
         >
           {/* Logo */}
           <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <img src="logoz" alt="XRworld" style={{ width: '100%', height: '90%' }} />
+            <img src={logoz} alt="XRworld" style={{ width: '100%', height: '90%' }} />
             <Typography variant="body2" color="var(--text-primary)" fontWeight={600} fontSize={28} mt={0.5}>
               Sign in to your account
             </Typography>

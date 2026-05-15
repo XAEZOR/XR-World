@@ -228,7 +228,10 @@ export const useSocket = () => {
   // ── Action callbacks ──────────────────────────────────────────────────────
   const joinRoom = useCallback(async (roomId, password = '') => {
     return new Promise((resolve, reject) => {
-      socket?.emit('join_room', { roomId, password }, (response) => {
+      if (!socket || !socket.connected) {
+        return reject(new Error('Connecting to server... Please try again.'));
+      }
+      socket.emit('join_room', { roomId, password }, (response) => {
         if (response?.error) return reject(new Error(response.error));
         useChatStore.getState().setRoom(response.room);
         useChatStore.getState().setInitialMessages(

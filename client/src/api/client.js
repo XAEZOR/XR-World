@@ -126,6 +126,7 @@ export const adminApi = {
   updateReport: (id, data) => api.patch(`/admin/reports/${id}`, data),
   getSettings: () => api.get('/admin/settings'),
   updateSettings: (data) => api.patch('/admin/settings', data),
+  updateUserProfile: (id, data) => api.patch(`/admin/users/${id}`, data),
 };
 
 export const newsApi = {
