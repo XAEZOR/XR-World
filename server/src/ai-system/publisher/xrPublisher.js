@@ -1,6 +1,7 @@
 import { GeneratedContent } from '../../models/GeneratedContent.js';
 import { AIPerformance } from '../../models/AIPerformance.js';
-import { News } from '../../models/News.js';
+import { Message } from '../../models/Message.js';
+import { Room } from '../../models/Room.js';
 import { User } from '../../models/User.js';
 import { Notification } from '../../models/Notification.js';
 import { selectAgent } from '../agents/personaManager.js';
@@ -73,7 +74,7 @@ const notifyAdmins = async ({ topic, postId, io }) => {
  *
  * @param {string} contentId - MongoDB ObjectId of the GeneratedContent document
  * @param {{ notifyAdmins?: boolean, io?: Object }} [opts]
- * @returns {Promise<import('mongoose').Document>} The created News document
+ * @returns {Promise<import('mongoose').Document>} The created Message document
  */
 export const publishToXR = async (contentId, opts = {}) => {
   const { notifyAdmins: shouldNotify = false, io = null } = opts;
@@ -114,14 +115,31 @@ export const publishToXR = async (contentId, opts = {}) => {
       : '';
   const fullCaption = `${content.caption || ''}${hashtagString}`;
 
-  // 5. Create the News post
-  const post = await News.create({
-    author: authorId,
+  // 5. Fetch the Main room
+  const mainRoom = await Room.findOne({ name: 'Main' });
+  if (!mainRoom) throw new Error('[Publisher] Main room not found');
+
+  // 6. Create the Message
+  const post = await Message.create({
+    roomId: mainRoom._id,
+    userId: authorId,
     content: fullCaption,
+    type: 'public__message',
     hasFile: !!content.generatedImageUrl,
     createdByAI: true,
     aiImageUrl: content.generatedImageUrl || '',
   });
+
+  // 7. Broadcast the message via Socket.IO
+  if (io) {
+    const populatedMsg = await Message.findById(post._id)
+      .populate('userId', 'username avatar avatarThumb rank usernameColor usernameFont country gender isBot')
+      .lean();
+    io.to(`room:${mainRoom._id}`).emit('new_message', { message: populatedMsg });
+  }
+
+  // 8. Increment room activity
+  await Room.findByIdAndUpdate(mainRoom._id, { $inc: { rcaction: 1 }, lastActivity: new Date() });
 
   // 6. Update GeneratedContent → published
   await GeneratedContent.findByIdAndUpdate(contentId, {

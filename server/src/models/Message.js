@@ -12,6 +12,8 @@ const messageSchema = new mongoose.Schema(
     },
     hasFile: { type: Boolean, default: false },
     fileId: { type: mongoose.Schema.Types.ObjectId, ref: 'Upload', default: null },
+    createdByAI: { type: Boolean, default: false },
+    aiImageUrl: { type: String, default: '' },
     logRank: { type: Number, default: 99 }, // rank visibility filter (99=visible to all)
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: Date, default: null },
