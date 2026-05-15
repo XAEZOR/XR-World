@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { auth } from '../middleware/auth.js';
-import { requireAdmin } from '../middleware/rbac.js';
+import { requireMod } from '../middleware/rbac.js';
 import {
   getStatus,
   getQueue,
@@ -17,8 +17,8 @@ import {
 
 const router = Router();
 
-// All routes require auth + admin rank (10+)
-router.use(auth, requireAdmin);
+// All routes require auth + mod rank (8+)
+router.use(auth, requireMod);
 
 // System status
 router.get('/status', getStatus);
