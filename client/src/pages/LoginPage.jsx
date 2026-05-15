@@ -4,7 +4,7 @@ import { Box, Paper, TextField, Button, Typography, Alert, CircularProgress } fr
 import { useAuthStore } from '../store/authStore';
 import { motion } from 'framer-motion';
 import background from '../../assets/images/background.png';
-import logoz from '../../assets/images/logo.png';
+import logoz from '../../assets/images/hlogo.png';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
