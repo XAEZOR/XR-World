@@ -130,19 +130,6 @@ export const initSocket = (io) => {
           // Update user's current room in DB
           await User.findByIdAndUpdate(user._id, { currentRoomId: roomId, lastAction: new Date() });
 
-          // Emit join system message
-          const settings = await Setting.findOne({ key: 'global' });
-          const joinMsg = await Message.create({
-            roomId,
-            userId: user._id,
-            content: `${user.username} joined the room`,
-            type: 'action__message',
-            logRank: 99,
-          });
-          const populatedJoin = await Message.findById(joinMsg._id)
-            .populate('userId', 'username avatar rank usernameColor country gender isBot');
-          io.to(roomKey).emit('new_message', { message: populatedJoin });
-
           // Broadcast user list update
           io.to(roomKey).emit('user_joined', {
             user: presence,
@@ -428,18 +415,9 @@ async function _leaveRoom(io, socket, roomId) {
   socket.leave(roomKey);
 
   if (presence) {
-    // Emit leave message
     const user = socket.user;
     if (user) {
-      const leaveMsg = await Message.create({
-        roomId,
-        userId: user._id,
-        content: `${user.username} left the room`,
-        type: 'action__message',
-      });
-      const populated = await Message.findById(leaveMsg._id)
-        .populate('userId', 'username avatar rank usernameColor country gender isBot');
-      io.to(roomKey).emit('new_message', { message: populated });
+      // Intentionally left blank: user left the room messages removed
     }
 
     io.to(roomKey).emit('user_left', {

@@ -127,6 +127,8 @@ export const adminApi = {
   getSettings: () => api.get('/admin/settings'),
   updateSettings: (data) => api.patch('/admin/settings', data),
   updateUserProfile: (id, data) => api.patch(`/admin/users/${id}`, data),
+  uploadAvatar: (id, formData) => api.post(`/admin/users/${id}/avatar`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  uploadCover: (id, formData) => api.post(`/admin/users/${id}/cover`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
 
 export const newsApi = {

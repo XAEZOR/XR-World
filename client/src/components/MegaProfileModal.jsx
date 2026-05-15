@@ -87,10 +87,18 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
     const formData = new FormData();
     formData.append('image', file);
     try {
-      const res = type === 'avatar' ? await userApi.uploadAvatar(formData) : await userApi.uploadCover(formData);
+      let res;
+      if (!isSelf && canEditOther) {
+        const targetId = displayUser._id || displayUser.userId;
+        res = type === 'avatar' ? await adminApi.uploadAvatar(targetId, formData) : await adminApi.uploadCover(targetId, formData);
+      } else {
+        res = type === 'avatar' ? await userApi.uploadAvatar(formData) : await userApi.uploadCover(formData);
+      }
+      
       if (res.data?.user) {
-        updateUser(res.data.user);
-        if (loadedProfile && (loadedProfile._id === res.data.user._id)) {
+        if (isSelf) {
+          updateUser(res.data.user);
+        } else {
           setLoadedProfile(res.data.user);
         }
         toast.success(`${type} updated!`);

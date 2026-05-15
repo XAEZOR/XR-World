@@ -7,6 +7,9 @@ import { Setting } from '../models/Setting.js';
 import { auth } from '../middleware/auth.js';
 import { requireMod, requireAdmin } from '../middleware/rbac.js';
 import { getUserSocketIds } from '../config/socket.js';
+import { upload } from '../middleware/upload.js';
+import { uploadToCloudinary } from '../utils/cloudinary.js';
+import { Upload } from '../models/Upload.js';
 
 const router = Router();
 
@@ -173,6 +176,66 @@ router.patch('/users/:id', auth, requireAdmin, async (req, res) => {
 
     const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true });
     res.json({ user: user.toPublicJSON() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Admin upload avatar for user
+router.post('/users/:id/avatar', auth, requireAdmin, upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+    
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+    
+    if (req.user.rank < 11) {
+      if (target.rank >= 11) return res.status(403).json({ error: 'Cannot perform actions on an Owner' });
+      if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot modify a user of equal or higher rank' });
+    }
+
+    const url = await uploadToCloudinary(req.file.path, 'image');
+    if (!url) return res.status(500).json({ error: 'Failed to upload avatar to cloud' });
+
+    target.avatar = url;
+    await target.save();
+
+    await Upload.create({
+      fileName: req.file.filename, originalName: req.file.originalname, mimeType: req.file.mimetype,
+      zone: 'avatar', uploader: target._id, url: url
+    });
+
+    res.json({ user: target.toPublicJSON() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Admin upload cover for user
+router.post('/users/:id/cover', auth, requireAdmin, upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+    
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ error: 'User not found' });
+    
+    if (req.user.rank < 11) {
+      if (target.rank >= 11) return res.status(403).json({ error: 'Cannot perform actions on an Owner' });
+      if (target.rank >= req.user.rank && req.user.rank < 10) return res.status(403).json({ error: 'Cannot modify a user of equal or higher rank' });
+    }
+
+    const url = await uploadToCloudinary(req.file.path, 'image');
+    if (!url) return res.status(500).json({ error: 'Failed to upload cover to cloud' });
+
+    target.cover = url;
+    await target.save();
+
+    await Upload.create({
+      fileName: req.file.filename, originalName: req.file.originalname, mimeType: req.file.mimetype,
+      zone: 'cover', uploader: target._id, url: url
+    });
+
+    res.json({ user: target.toPublicJSON() });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
