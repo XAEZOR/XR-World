@@ -210,9 +210,9 @@ function PostCard({ post, user, onLike, onDelete, onReply }) {
       )}
 
       {/* Image */}
-      {post.hasFile && post.fileId && (
+      {post.hasFile && (post.fileId || post.aiImageUrl) && (
         <Box sx={{ width: '100%', maxHeight: 500, background: '#09090b', display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
-          <img src={getMediaUrl(post.fileId.url || post.fileId.fileName)} alt="post content" style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }} />
+          <img src={post.aiImageUrl ? post.aiImageUrl : getMediaUrl(post.fileId.url || post.fileId.fileName)} alt="post content" style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }} />
         </Box>
       )}
 

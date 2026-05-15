@@ -25,10 +25,15 @@ export const getFeed = async (req, res) => {
     // Include self
     const allowedAuthors = [...friendIds, req.user._id];
 
-    const posts = await News.find({
-      author: { $in: allowedAuthors },
+    const query = {
+      $or: [
+        { author: { $in: allowedAuthors } },
+        { createdByAI: true }
+      ],
       isDeleted: false
-    })
+    };
+
+    const posts = await News.find(query)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit))
@@ -36,10 +41,7 @@ export const getFeed = async (req, res) => {
       .populate('fileId', 'fileName url')
       .populate('replies.author', 'username avatar rank');
 
-    const total = await News.countDocuments({
-      author: { $in: allowedAuthors },
-      isDeleted: false
-    });
+    const total = await News.countDocuments(query);
 
     res.json({ posts, hasMore: (page * limit) < total });
   } catch (err) {
