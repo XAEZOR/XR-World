@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   Box, Typography, Switch, FormControlLabel, ToggleButton, ToggleButtonGroup,
-  CircularProgress, Chip, Paper, Grid, Divider, Alert, IconButton, Tooltip, Button
+  CircularProgress, Chip, Paper, Grid, Divider, Alert, IconButton, Tooltip, Button, Slider
 } from '@mui/material';
 import {
   SmartToy, Timeline, CheckCircle, PendingActions, PublishedWithChanges,
@@ -307,6 +307,43 @@ export default function AICenterPage() {
               <ToggleButton value="semi">Semi-Auto</ToggleButton>
               <ToggleButton value="auto">Fully Auto</ToggleButton>
             </ToggleButtonGroup>
+          </Box>
+
+          <Divider orientation="vertical" flexItem sx={{ borderColor: '#27272a', display: { xs: 'none', md: 'block' } }} />
+
+          {/* Interval selector */}
+          <Box sx={{ minWidth: 200, flex: 1, maxWidth: 300 }}>
+            <Typography variant="caption" sx={{ color: '#71717a', display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+              <span>Posting Interval</span>
+              <span style={{ color: '#e4e4e7', fontWeight: 600 }}>
+                {settings.aiInterval < 60 ? `${settings.aiInterval} mins` : `${(settings.aiInterval / 60).toFixed(1)} hrs`}
+              </span>
+            </Typography>
+            <Slider
+              value={settings.aiInterval || 180}
+              min={2}
+              max={1440}
+              step={1}
+              onChange={(e, val) => setSettings({ ...settings, aiInterval: val })}
+              onChangeCommitted={async (e, val) => {
+                setSettingUpdating(true);
+                try {
+                  const res = await aiAdminApi.updateSettings({ aiInterval: val });
+                  setSettings(res.data);
+                  toast.success(`Interval updated to ${val < 60 ? val + ' mins' : (val/60).toFixed(1) + ' hrs'}`);
+                } catch {
+                  toast.error('Failed to update interval');
+                } finally {
+                  setSettingUpdating(false);
+                }
+              }}
+              disabled={settingUpdating}
+              sx={{
+                color: '#6366f1',
+                padding: '13px 0 !important',
+                '& .MuiSlider-thumb': { width: 16, height: 16 },
+              }}
+            />
           </Box>
 
           {/* Current mode description */}

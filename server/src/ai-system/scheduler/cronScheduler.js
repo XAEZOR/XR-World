@@ -138,23 +138,41 @@ const runAIPipeline = async () => {
   }
 };
 
+let timerInstance = null;
+
 /**
- * Start the cron scheduler.
+ * Start the AI scheduler loop based on the DB interval setting.
  * Call once from server.js after DB is connected.
  */
-export const startScheduler = () => {
-  if (!cron.validate(aiConfig.CRON_INTERVAL)) {
-    console.error('[AI System] Invalid cron interval:', aiConfig.CRON_INTERVAL);
-    return;
+export const startScheduler = async () => {
+  try {
+    const settings = await Setting.findOne({ key: 'global' });
+    const intervalMinutes = settings?.aiInterval || 180; // default 3 hours
+    
+    if (timerInstance) clearInterval(timerInstance);
+    
+    // Enforce an absolute minimum of 2 minutes for safety
+    const safeMinutes = Math.max(2, intervalMinutes);
+    const ms = safeMinutes * 60 * 1000;
+    
+    timerInstance = setInterval(() => {
+      runAIPipeline().catch((err) => {
+        console.error('[AI System ERROR] Unhandled scheduler error:', err);
+      });
+    }, ms);
+    
+    console.log(`[AI System] Scheduler armed — interval: ${safeMinutes} minutes`);
+  } catch (err) {
+    console.error('[AI System] Failed to start scheduler:', err);
   }
+};
 
-  cron.schedule(aiConfig.CRON_INTERVAL, () => {
-    runAIPipeline().catch((err) => {
-      console.error('[AI System ERROR] Unhandled scheduler error:', err);
-    });
-  });
-
-  console.log(`[AI System] Scheduler armed — interval: "${aiConfig.CRON_INTERVAL}"`);
+/**
+ * Reload the scheduler (called when admin updates the interval).
+ */
+export const reloadScheduler = async () => {
+  console.log('[AI System] Reloading scheduler timer...');
+  await startScheduler();
 };
 
 /**

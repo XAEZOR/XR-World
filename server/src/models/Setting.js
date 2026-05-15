@@ -39,6 +39,7 @@ const settingSchema = new mongoose.Schema({
   aiPostingEnabled: { type: Boolean, default: false },
   aiMode: { type: String, enum: ['manual', 'semi', 'auto'], default: 'manual' },
   schedulerInterval: { type: String, default: '0 */3 * * *' },
+  aiInterval: { type: Number, default: 180 },
 
   version: { type: String, default: '1.0.0' },
 });

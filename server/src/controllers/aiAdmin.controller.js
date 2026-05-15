@@ -8,7 +8,7 @@ import { buildImagePrompt } from '../ai-system/generators/promptBuilder.js';
 import { generateImage } from '../ai-system/generators/imageGenerator.js';
 import { uploadImageBuffer } from '../ai-system/publisher/cloudinaryUploader.js';
 import { generateCaption } from '../ai-system/generators/captionGenerator.js';
-import { getSchedulerState, triggerManualRun } from '../ai-system/scheduler/cronScheduler.js';
+import { getSchedulerState, triggerManualRun, reloadScheduler } from '../ai-system/scheduler/cronScheduler.js';
 
 
 /**
@@ -179,6 +179,7 @@ export const getAISettings = async (req, res) => {
     res.json({
       aiPostingEnabled: settings?.aiPostingEnabled ?? false,
       aiMode: settings?.aiMode ?? 'manual',
+      aiInterval: settings?.aiInterval ?? 180,
       schedulerInterval: settings?.schedulerInterval ?? '0 */3 * * *',
     });
   } catch (err) {
@@ -191,11 +192,12 @@ export const getAISettings = async (req, res) => {
  */
 export const updateAISettings = async (req, res) => {
   try {
-    const { aiPostingEnabled, aiMode, schedulerInterval } = req.body;
+    const { aiPostingEnabled, aiMode, schedulerInterval, aiInterval } = req.body;
     const update = {};
     if (aiPostingEnabled !== undefined) update.aiPostingEnabled = aiPostingEnabled;
     if (aiMode !== undefined) update.aiMode = aiMode;
     if (schedulerInterval !== undefined) update.schedulerInterval = schedulerInterval;
+    if (aiInterval !== undefined) update.aiInterval = aiInterval;
 
     const settings = await Setting.findOneAndUpdate(
       { key: 'global' },
@@ -203,9 +205,15 @@ export const updateAISettings = async (req, res) => {
       { new: true, upsert: true }
     );
 
+    // If interval was changed, restart the background timer
+    if (aiInterval !== undefined) {
+      await reloadScheduler();
+    }
+
     res.json({
       aiPostingEnabled: settings.aiPostingEnabled,
       aiMode: settings.aiMode,
+      aiInterval: settings.aiInterval,
       schedulerInterval: settings.schedulerInterval,
     });
   } catch (err) {
