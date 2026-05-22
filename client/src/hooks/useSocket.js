@@ -178,11 +178,14 @@ export const useSocket = () => {
       }
     };
 
-    // ── Typing indicator ──────────────────────────────────────────────────
     const onUserTyping = ({ userId, username, isTyping }) => {
       if (userId !== user?._id?.toString()) {
         setTyping(userId, username, isTyping);
       }
+    };
+
+    const onMaintenanceToggle = ({ maintenanceMode }) => {
+      useAuthStore.getState().setMaintenanceMode(maintenanceMode);
     };
 
     // ── Register all ──────────────────────────────────────────────────────
@@ -201,6 +204,7 @@ export const useSocket = () => {
       sock.on('new_notification',     onNewNotification);
       sock.on('room_action',          onRoomAction);
       sock.on('user_typing',          onUserTyping);
+      sock.on('maintenance_toggle',   onMaintenanceToggle);
     }
 
     // ── Cleanup: remove exactly these handlers ────────────────────────────
@@ -221,6 +225,7 @@ export const useSocket = () => {
         sock.off('new_notification',     onNewNotification);
         sock.off('room_action',          onRoomAction);
         sock.off('user_typing',          onUserTyping);
+        sock.off('maintenance_toggle',   onMaintenanceToggle);
       }
     };
   }, [user?._id, accessToken]);
