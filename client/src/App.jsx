@@ -7,6 +7,7 @@ import RegisterPage from './pages/RegisterPage';
 import ChatPage from './pages/ChatPage';
 import AdminPage from './pages/AdminPage';
 import FeedPage from './pages/FeedPage';
+import MaintenancePage from './pages/MaintenancePage';
 import { CircularProgress, Box } from '@mui/material';
 
 function ProtectedRoute({ children, minRank = 0 }) {
@@ -25,7 +26,7 @@ function AuthRoute({ children }) {
 import { useThemeStore } from './store/themeStore';
 
 export default function App() {
-  const { hydrate } = useAuthStore();
+  const { hydrate, maintenanceMode, user } = useAuthStore();
   const { disconnect } = useSocket();
   const { theme } = useThemeStore();
 
@@ -37,6 +38,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  if (maintenanceMode && (!user || user.rank < 8)) {
+    return <MaintenancePage />;
+  }
 
   return (
     <Routes>
