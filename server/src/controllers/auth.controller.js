@@ -5,6 +5,7 @@ import {
   logoutUser,
 } from '../services/auth.service.js';
 import { env } from '../config/env.js';
+import { Setting } from '../models/Setting.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -59,4 +60,9 @@ export const logout = async (req, res) => {
 
 export const getMe = async (req, res) => {
   res.json({ user: req.user.toPublicJSON() });
+};
+
+export const getPublicSettings = async (req, res) => {
+  const settings = await Setting.findOne({ key: 'global' });
+  res.json({ maintenanceMode: settings?.maintenanceMode || false });
 };

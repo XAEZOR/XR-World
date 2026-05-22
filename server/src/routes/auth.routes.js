@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, login, refresh, logout, getMe } from '../controllers/auth.controller.js';
+import { register, login, refresh, logout, getMe, getPublicSettings } from '../controllers/auth.controller.js';
 import { auth } from '../middleware/auth.js';
 import { validate, registerSchema, loginSchema } from '../middleware/validate.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
@@ -11,5 +11,6 @@ router.post('/login', authLimiter, validate(loginSchema), login);
 router.post('/refresh', refresh);
 router.post('/logout', auth, logout);
 router.get('/me', auth, getMe);
+router.get('/settings/public', getPublicSettings);
 
 export default router;

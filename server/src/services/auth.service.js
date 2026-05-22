@@ -61,6 +61,11 @@ export const loginUser = async ({ email, password }) => {
 
   if (user.isBanned) throw new Error('Your account has been banned');
 
+  const settings = await Setting.findOne({ key: 'global' });
+  if (settings?.maintenanceMode && user.rank < (settings.maintenanceRank || 8)) {
+    throw new Error('Site is currently in maintenance mode');
+  }
+
   const { accessToken, refreshToken } = issueTokens(user._id);
   const hashedRT = hashToken(refreshToken);
 
