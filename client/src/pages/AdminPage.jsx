@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   Box, Typography, Table, TableHead, TableRow, TableCell, TableBody,
   Avatar, Chip, Button, TextField, IconButton, Paper, Tabs, Tab, CircularProgress,
+  Switch, FormControlLabel, Divider,
 } from '@mui/material';
 import { Block, CheckCircle, VolumeOff, ExitToApp } from '@mui/icons-material';
 import { adminApi } from '../api/client';
@@ -18,6 +19,8 @@ export default function AdminPage() {
   const [reports, setReports] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+  const [settings, setSettings] = useState({});
+  const [savingSettings, setSavingSettings] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -32,8 +35,29 @@ export default function AdminPage() {
     try { const res = await adminApi.getReports(); setReports(res.data.reports); } catch { }
   };
 
+  const loadSettings = async () => {
+    try {
+      const res = await adminApi.getSettings();
+      setSettings(res.data.settings || {});
+    } catch (err) { toast.error('Failed to load settings'); }
+  };
+
   useEffect(() => { loadUsers(); }, []);
-  useEffect(() => { if (tab === 1) loadReports(); }, [tab]);
+  useEffect(() => { 
+    if (tab === 1) loadReports(); 
+    if (tab === 3) loadSettings(); 
+  }, [tab]);
+
+  const handleToggleMaintenance = async () => {
+    setSavingSettings(true);
+    try {
+      const newVal = !settings.maintenanceMode;
+      await adminApi.updateSettings({ maintenanceMode: newVal });
+      setSettings({ ...settings, maintenanceMode: newVal });
+      toast.success(`Maintenance mode ${newVal ? 'enabled' : 'disabled'}`);
+    } catch (err) { toast.error('Failed to update settings'); }
+    setSavingSettings(false);
+  };
 
   const handleBan = async (user) => {
     try {
@@ -72,6 +96,7 @@ export default function AdminPage() {
           <Tab label="Users" />
           <Tab label="Reports" />
           <Tab label="AI Center" />
+          <Tab label="Settings" />
         </Tabs>
 
         {tab === 0 && (
@@ -183,6 +208,29 @@ export default function AdminPage() {
         )}
 
         {tab === 2 && <AICenterPage />}
+
+        {tab === 3 && (
+          <Box>
+            <Paper sx={{ background: '#18181b', border: '1px solid #27272a', p: 3, borderRadius: 2 }}>
+              <Typography variant="h6" fontWeight={600} mb={2}>Global Settings</Typography>
+              <Divider sx={{ borderColor: '#27272a', mb: 3 }} />
+              
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                <Box>
+                  <Typography variant="subtitle1" fontWeight={500}>Maintenance Mode</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    When enabled, non-admin users will see a maintenance page and will be unable to log in or use the app.
+                  </Typography>
+                </Box>
+                <FormControlLabel
+                  control={<Switch checked={!!settings.maintenanceMode} onChange={handleToggleMaintenance} disabled={savingSettings} color="primary" />}
+                  label=""
+                  sx={{ m: 0 }}
+                />
+              </Box>
+            </Paper>
+          </Box>
+        )}
       </Box>
     </Box>
   );
