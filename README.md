@@ -20,6 +20,7 @@ The platform is organized into several dedicated tabs, each offering a unique im
 - **💬 Inbox & DMs**: Secure, real-time private messaging system with integrated media sharing and notification tracking.
 - **⭐ Visual Rank System**: A comprehensive 12-level hierarchy (Guest to Owner) with custom visual icons reflected in every interaction across all tabs.
 - **🛠️ Admin Center**: Advanced management tools for authorized users to control roles, moderation, and platform settings.
+- **🤖 Autonomous AI Content Pipeline**: A cron-scheduled system that crawls real-world trends, uses DeepSeek LLM for caption generation and persona management, and Pollinations.ai for image creation to automatically publish engaging content to the Community Wall.
 - **🔍 Explore & More**: Discover new rooms, trending content, and upcoming features like **Watch** (Video sharing) and **Read** (Documentation/Blogs).
 
 ## 🛠️ Tech Stack
@@ -52,6 +53,14 @@ The platform is organized into several dedicated tabs, each offering a unique im
 | <img src="readme_imgs/privatechats.png" width="400" /> | <img src="readme_imgs/friends.png" width="400" /> |
 | :---: | :---: |
 | **Private Messaging** | **Friends System** |
+
+| <img src="readme_imgs/scroll.png" width="400" /> | <img src="readme_imgs/adminpanel_aisection.png" width="400" /> |
+| :---: | :---: |
+| **Immersive Video Scroll** | **Admin Panel & AI Center** |
+
+| <img src="readme_imgs/ai_post.png" width="400" /> | |
+| :---: | :---: |
+| **Automated AI Posts** | |
 
 > [!NOTE]
 > Screenshots are located in `readme_imgs`. Add your own screenshots to this folder to update the display above.
