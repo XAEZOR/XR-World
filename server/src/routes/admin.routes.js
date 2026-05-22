@@ -145,11 +145,20 @@ router.get('/settings', auth, requireAdmin, async (req, res) => {
 });
 
 router.patch('/settings', auth, requireAdmin, async (req, res) => {
+  const oldSettings = await Setting.findOne({ key: 'global' });
   const settings = await Setting.findOneAndUpdate(
     { key: 'global' },
     req.body,
     { new: true, upsert: true }
   );
+  
+  if (oldSettings && oldSettings.maintenanceMode !== settings.maintenanceMode) {
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('maintenance_toggle', { maintenanceMode: settings.maintenanceMode });
+    }
+  }
+
   res.json({ settings });
 });
 
