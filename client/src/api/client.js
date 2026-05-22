@@ -86,6 +86,10 @@ export const authApi = {
   getMe: () => api.get('/auth/me'),
 };
 
+export const publicApi = {
+  getSettings: () => api.get('/auth/settings/public'),
+};
+
 export const roomApi = {
   list: () => api.get('/rooms'),
   get: (id) => api.get(`/rooms/${id}`),

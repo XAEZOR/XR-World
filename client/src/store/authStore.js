@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { authApi } from '../api/client';
+import { authApi, publicApi } from '../api/client';
 
 export const useAuthStore = create(
   persist(
@@ -9,6 +9,9 @@ export const useAuthStore = create(
       accessToken: null,
       isLoading: false,
       error: null,
+      maintenanceMode: false,
+
+      setMaintenanceMode: (status) => set({ maintenanceMode: status }),
 
       setAccessToken: (accessToken) => set({ accessToken }),
 
@@ -47,6 +50,11 @@ export const useAuthStore = create(
         set((s) => ({ user: s.user ? { ...s.user, ...updates } : s.user })),
 
       hydrate: async () => {
+        try {
+          const pubRes = await publicApi.getSettings();
+          set({ maintenanceMode: pubRes.data.maintenanceMode });
+        } catch (err) {}
+
         const { accessToken } = get();
         if (!accessToken) return;
         try {
