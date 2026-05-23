@@ -19,6 +19,7 @@ import newsRoutes from './routes/news.routes.js';
 import privateRoutes from './routes/private.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import videoRoutes from './routes/video.routes.js';
+import xarvisRoutes from './routes/xarvis.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -76,6 +77,7 @@ app.use('/api/news', newsRoutes);
 app.use('/api/private', privateRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/videos', videoRoutes);
+app.use('/api/xarvis', xarvisRoutes);
 
 // ─── Health Check ────────────────────────────────────────────────────────────
 app.get('/api/health', (_, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));

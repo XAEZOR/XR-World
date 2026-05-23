@@ -192,3 +192,7 @@ export const aiAdminApi = {
   regenerate: (id) => api.post(`/admin/ai/regenerate/${id}`),
   trigger: () => api.post('/admin/ai/trigger'),
 };
+
+export const xarvisApi = {
+  chat: (messages) => api.post('/xarvis/chat', { messages }),
+};
