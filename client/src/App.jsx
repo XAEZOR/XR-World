@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { useSocket } from './hooks/useSocket';
 import LoginPage from './pages/LoginPage';
@@ -29,6 +29,7 @@ export default function App() {
   const { hydrate, maintenanceMode, user } = useAuthStore();
   const { disconnect } = useSocket();
   const { theme } = useThemeStore();
+  const location = useLocation();
 
   useEffect(() => {
     hydrate();
@@ -39,7 +40,9 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  if (maintenanceMode && (!user || user.rank < 8)) {
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+
+  if (maintenanceMode && (!user || user.rank < 8) && !isAuthPage) {
     return <MaintenancePage />;
   }
 
