@@ -90,7 +90,19 @@ function RoomList({ onJoin, onCreateRoom }) {
   const { currentRoom } = useChatStore();
 
   useEffect(() => {
-    roomApi.list().then((r) => { setRooms(r.data.rooms); setLoading(false); });
+    roomApi.list().then((r) => { 
+      const fetchedRooms = r.data.rooms;
+      setRooms(fetchedRooms); 
+      setLoading(false); 
+      
+      const current = useChatStore.getState().currentRoom;
+      if (!current && fetchedRooms.length > 0) {
+        const mainRoom = fetchedRooms.find(rm => rm.name.toLowerCase() === 'main') || fetchedRooms[0];
+        if (mainRoom) {
+          onJoin(mainRoom);
+        }
+      }
+    });
   }, []);
 
   const filteredRooms = rooms.filter(r => r.name.toLowerCase().includes(search.toLowerCase()));

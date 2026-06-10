@@ -4,10 +4,14 @@ import { Box, Paper, TextField, Button, Typography, Alert, CircularProgress } fr
 import { useAuthStore } from '../store/authStore';
 import { motion } from 'framer-motion';
 import background from '../../assets/images/background.png';
+import IconButton from '@mui/material/IconButton';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ username: '', email: '', password: '' });
   const { register, isLoading, error } = useAuthStore();
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -90,8 +94,15 @@ export default function RegisterPage() {
               }} required
             />
             <TextField
-              fullWidth label="Password" type="password" variant="outlined" size="small"
+              fullWidth label="Password" type={showPassword ? 'text' : 'password'} variant="outlined" size="small"
               value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              InputProps={{
+                endAdornment: (
+                  <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
+                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                ),
+              }}
               sx={{
                 mb: 3,
                 '& .MuiOutlinedInput-root': {

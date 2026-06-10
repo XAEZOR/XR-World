@@ -46,6 +46,19 @@ export const useAuthStore = create(
         set({ user: null, accessToken: null });
       },
 
+      resetPassword: async (data) => {
+        set({ isLoading: true, error: null });
+        try {
+          const res = await authApi.resetPassword(data);
+          set({ isLoading: false });
+          return res.data;
+        } catch (err) {
+          const msg = err.response?.data?.error || 'Password reset failed';
+          set({ error: msg, isLoading: false });
+          throw new Error(msg);
+        }
+      },
+
       updateUser: (updates) =>
         set((s) => ({ user: s.user ? { ...s.user, ...updates } : s.user })),
 

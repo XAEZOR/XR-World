@@ -3,6 +3,7 @@ import {
   loginUser,
   refreshAccessToken,
   logoutUser,
+  resetPasswordUser,
 } from '../services/auth.service.js';
 import { env } from '../config/env.js';
 import { Setting } from '../models/Setting.js';
@@ -32,6 +33,15 @@ export const login = async (req, res) => {
     res.json({ user, accessToken });
   } catch (err) {
     res.status(401).json({ error: err.message });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    await resetPasswordUser(req.validated);
+    res.json({ message: 'Password reset successful' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 };
 

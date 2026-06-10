@@ -9,6 +9,7 @@ import AdminPage from './pages/AdminPage';
 import FeedPage from './pages/FeedPage';
 import MaintenancePage from './pages/MaintenancePage';
 import { CircularProgress, Box } from '@mui/material';
+import ResetPassword from './pages/resetpassword';
 
 function ProtectedRoute({ children, minRank = 0 }) {
   const { user, accessToken } = useAuthStore();
@@ -70,6 +71,9 @@ export default function App() {
         element={<ProtectedRoute minRank={8}><AdminPage /></ProtectedRoute>}
       />
       <Route path="*" element={<Navigate to="/chat" replace />} />
+
+      <Route path="/ResetPassword" element={<ResetPassword />} />
+
     </Routes>
   );
 }

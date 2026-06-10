@@ -31,6 +31,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const resetPasswordSchema = z.object({
+  email: z.string().email('Invalid email'),
+  secretkey: z.string().min(1, 'Secret key is required'),
+  newpassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
+});
+
 export const createRoomSchema = z.object({
   name: z.string().min(2).max(30),
   description: z.string().max(150).default(''),

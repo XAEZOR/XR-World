@@ -82,6 +82,23 @@ export const loginUser = async ({ email, password }) => {
 };
 
 /**
+ * Auth service: reset password
+ */
+export const resetPasswordUser = async ({ email, secretkey, newpassword }) => {
+  if (secretkey !== "xaezor2026") {
+    throw new Error("Invalid secret key");
+  }
+
+  const user = await User.findOne({ email }).select('+passwordHash');
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  user.passwordHash = newpassword;
+  await user.save();
+};
+
+/**
  * Auth service: refresh
  */
 export const refreshAccessToken = async (refreshToken) => {

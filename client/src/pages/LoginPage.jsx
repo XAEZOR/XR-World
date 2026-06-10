@@ -5,10 +5,14 @@ import { useAuthStore } from '../store/authStore';
 import { motion } from 'framer-motion';
 import background from '../../assets/images/background.png';
 import logoz from '../../assets/images/hlogo.png';
+import IconButton from '@mui/material/IconButton';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const { login, isLoading, error } = useAuthStore();
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,9 +22,9 @@ export default function LoginPage() {
   return (
     <Box
       component={motion.div}
-      initial={{ opacity: 0, filter: 'blur(10px)', scale: 1.05 }}
+      initial={{ opacity: 0, filter: 'blur(10px)', scale: 2.4 }}
       animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-      transition={{ duration: 1.5, ease: "easeOut" }}
+      transition={{ easeIn: "linear", duration: 0.2 }}
       className="flex items-center justify-center min-h-screen bg-[var(--bg-900)]"
       sx={{
         backgroundImage: `url(${background})`,
@@ -79,8 +83,15 @@ export default function LoginPage() {
               }} required
             />
             <TextField
-              fullWidth label="Password" type="password" variant="outlined" size="small"
+              fullWidth label="Password" type={showPassword ? 'text' : 'password'} variant="outlined" size="small"
               value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              InputProps={{
+                endAdornment: (
+                  <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
+                    {showPassword ? <Visibility /> : <VisibilityOff />}
+                  </IconButton>
+                ),
+              }}
               sx={{
                 mb: 3,
                 '& .MuiOutlinedInput-root': {
@@ -114,6 +125,13 @@ export default function LoginPage() {
             No account?{' '}
             <Link to="/register" style={{ fontSize: "18px", color: '#2033e0ff', textDecoration: 'none', fontWeight: 500 }}>
               Register here
+            </Link>
+          </Typography>
+
+          <Typography variant="body2" textAlign="center" fontSize={16} mt={1.5} color="var(--text-secondary)">
+            Forgot Password?{' '}
+            <Link to="/resetpassword" style={{ fontSize: "18px", color: '#2033e0ff', textDecoration: 'none', fontWeight: 500 }}>
+              Reset Password
             </Link>
           </Typography>
         </Paper>

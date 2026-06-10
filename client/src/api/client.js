@@ -84,6 +84,7 @@ export const authApi = {
   login: (data) => api.post('/auth/login', data),
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
+  resetPassword: (data) => api.post('/auth/reset-password', data),
 };
 
 export const publicApi = {
