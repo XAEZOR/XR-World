@@ -36,7 +36,8 @@ export const BLOCKED_KEYWORDS = [
  * Political keywords — filtered at trend collection AND content generation level.
  */
 export const POLITICAL_KEYWORDS = [
-  'trump', 'biden', 'election', 'democrat', 'republican', 'politics',
-  'congress', 'senate', 'gop', 'presidency', 'white house', 'midterm',
-  'ballot', 'vote', 'voting rights', 'political party',
+  // 'trump', 'biden', 'election', 'democrat', 'republican', 'politics',
+  // 'congress', 'senate', 'gop', 'presidency', 'white house', 'midterm',
+  // 'ballot', 'vote', 'voting rights', 'political party',
+  'modi', 'bjp', 'congress', 'aam adami party'
 ];
