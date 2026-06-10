@@ -62,7 +62,7 @@ import SoftAurora from '../components/SoftAurora';
 import XarvisChat from '../components/XarvisChat';
 
 import HomeTab from './tabs/HomeTab';
-import ExploreTab from './tabs/ExploreTab';
+import StoreTab from './tabs/StoreTab';
 import WatchTab from './tabs/WatchTab';
 import ReadTab from './tabs/ReadTab';
 import { getMediaUrl } from '../utils/media.js';
@@ -90,11 +90,11 @@ function RoomList({ onJoin, onCreateRoom }) {
   const { currentRoom } = useChatStore();
 
   useEffect(() => {
-    roomApi.list().then((r) => { 
+    roomApi.list().then((r) => {
       const fetchedRooms = r.data.rooms;
-      setRooms(fetchedRooms); 
-      setLoading(false); 
-      
+      setRooms(fetchedRooms);
+      setLoading(false);
+
       const current = useChatStore.getState().currentRoom;
       if (!current && fetchedRooms.length > 0) {
         const mainRoom = fetchedRooms.find(rm => rm.name.toLowerCase() === 'main') || fetchedRooms[0];
@@ -118,8 +118,10 @@ function RoomList({ onJoin, onCreateRoom }) {
             <IconButton
               size="small"
               onClick={onCreateRoom}
-              sx={{ p: 0.6, color: 'var(--brand)', background: 'rgba(99,102,241,0.12)', borderRadius: 1.5,
-                '&:hover': { background: 'rgba(99,102,241,0.25)' } }}
+              sx={{
+                p: 0.6, color: 'var(--brand)', background: 'rgba(99,102,241,0.12)', borderRadius: 1.5,
+                '&:hover': { background: 'rgba(99,102,241,0.25)' }
+              }}
             >
               <PlusSignIcon size={15} />
             </IconButton>
@@ -144,32 +146,32 @@ function RoomList({ onJoin, onCreateRoom }) {
         ) : (
           <List dense disablePadding>
             {filteredRooms.map((room) => (
-            <ListItemButton
-              key={room._id}
-              selected={currentRoom?._id === room._id}
-              onClick={() => onJoin(room)}
-              sx={{
-                mx: 1, borderRadius: 1.5, mb: 0.2,
-                '&.Mui-selected': { background: 'var(--bg-700)', '&:hover': { background: 'var(--bg-600)' } },
-                '&:hover': { background: 'var(--bg-700)' },
-              }}
-            >
-              <ListItemText
-                primary={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400}>
-                      # {room.name}
-                    </Typography>
-                    {room.hasPassword && <LockPasswordIcon size={12} style={{ color: 'var(--text-secondary)' }} />}
-                  </Box>
-                }
-                secondary={room.description || undefined}
-                secondaryTypographyProps={{ noWrap: true, fontSize: '0.7rem' }}
-              />
-            </ListItemButton>
-          ))}
-        </List>
-      )}
+              <ListItemButton
+                key={room._id}
+                selected={currentRoom?._id === room._id}
+                onClick={() => onJoin(room)}
+                sx={{
+                  mx: 1, borderRadius: 1.5, mb: 0.2,
+                  '&.Mui-selected': { background: 'var(--bg-700)', '&:hover': { background: 'var(--bg-600)' } },
+                  '&:hover': { background: 'var(--bg-700)' },
+                }}
+              >
+                <ListItemText
+                  primary={
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400}>
+                        # {room.name}
+                      </Typography>
+                      {room.hasPassword && <LockPasswordIcon size={12} style={{ color: 'var(--text-secondary)' }} />}
+                    </Box>
+                  }
+                  secondary={room.description || undefined}
+                  secondaryTypographyProps={{ noWrap: true, fontSize: '0.7rem' }}
+                />
+              </ListItemButton>
+            ))}
+          </List>
+        )}
       </Box>
     </Box>
   );
@@ -188,7 +190,7 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
   useEffect(() => {
     friendApi.getFriends()
       .then((r) => setFriends(r.data.friends || []))
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
@@ -534,19 +536,19 @@ function NotificationDropdown({ anchorEl, onClose }) {
       setLoading(true);
       notificationApi.getAll()
         .then((r) => setNotifications(r.data.notifications))
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setLoading(false));
     }
   }, [anchorEl]);
 
   const handleMarkRead = async (id) => {
     markRead(id);
-    notificationApi.markRead(id).catch(() => {});
+    notificationApi.markRead(id).catch(() => { });
   };
 
   const handleMarkAll = async () => {
     markAllReadStore();
-    notificationApi.markAllRead().catch(() => {});
+    notificationApi.markAllRead().catch(() => { });
   };
 
   const handleFriendRespond = async (notif, action) => {
@@ -626,7 +628,7 @@ function NotificationDropdown({ anchorEl, onClose }) {
                   {notif.type === 'rank_change' && `your rank changed to ${notif.rank}`}
                   {notif.type === 'ban' && 'you have been banned'}
                   {notif.type === 'mute' && 'you have been muted'}
-                  {!['friend_request','friend_accepted','private_message','mention','rank_change','ban','mute'].includes(notif.type) && notif.type}
+                  {!['friend_request', 'friend_accepted', 'private_message', 'mention', 'rank_change', 'ban', 'mute'].includes(notif.type) && notif.type}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {dayjs(notif.createdAt).fromNow()}
@@ -697,7 +699,7 @@ export default function ChatPage() {
     if (user) {
       notificationApi.getAll()
         .then((r) => setNotifications(r.data.notifications))
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [user]);
 
@@ -839,7 +841,7 @@ export default function ChatPage() {
           >
             <Tab value="home" icon={<Home01Icon size={17} />} iconPosition="start" label="Home" />
             <Tab value="wall" icon={<NewsIcon size={17} />} iconPosition="start" label="Wall" />
-            <Tab value="explore" icon={<GridIcon size={17} />} iconPosition="start" label="Explore" />
+            <Tab value="store" icon={<GridIcon size={17} />} iconPosition="start" label="Store" />
             <Tab value="scroll" icon={<MouseScroll01Icon size={17} />} iconPosition="start" label="Scroll" />
             <Tab value="watch" icon={<PlayIcon size={17} />} iconPosition="start" label="Watch" />
             <Tab value="read" icon={<Book01Icon size={17} />} iconPosition="start" label="Read" />
@@ -854,7 +856,7 @@ export default function ChatPage() {
           )}
           {activeTab === 'wall' && (
             <Box sx={{ width: '100%', flex: 1, position: 'relative', overflow: 'hidden' }}>
-              <Box 
+              <Box
                 ref={scrollContainerRef}
                 onScroll={handleScroll}
                 sx={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
@@ -869,9 +871,9 @@ export default function ChatPage() {
                     exit={{ opacity: 0, y: 20, scale: 0.8 }}
                     style={{ position: 'absolute', bottom: 24, right: 24, zIndex: 10 }}
                   >
-                    <IconButton 
+                    <IconButton
                       onClick={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-                      sx={{ 
+                      sx={{
                         background: 'var(--brand)', color: 'white', p: 1.5,
                         boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
                         '&:hover': { background: 'var(--brand)', opacity: 0.9, transform: 'translateY(-2px)' },
@@ -885,7 +887,7 @@ export default function ChatPage() {
               </AnimatePresence>
             </Box>
           )}
-          {activeTab === 'explore' && <ExploreTab />}
+          {activeTab === 'store' && <StoreTab />}
           {activeTab === 'watch' && <WatchTab />}
           {activeTab === 'read' && <ReadTab />}
           {activeTab === 'scroll' && (
@@ -971,7 +973,7 @@ export default function ChatPage() {
       <CreateRoomDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        onCreated={(room) => {}}
+        onCreated={(room) => { }}
       />
 
       {/* ── Notification Dropdown ───────────────────────────────────────── */}
