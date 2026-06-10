@@ -27,7 +27,7 @@ export const requireExactRank = (rank) => (req, res, next) => {
 /** Convenience shortcuts */
 export const requireUser = requireRank(1);
 export const requireMod = requireRank(8);
-export const requireAdmin = requireRank(10);
+export const requireAdmin = requireRank(9);
 export const requireSuperAdmin = requireRank(11);
 
 /** Check user is not banned */

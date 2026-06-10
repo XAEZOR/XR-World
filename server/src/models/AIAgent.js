@@ -79,18 +79,6 @@ export const seedAIAgents = async () => {
       postingFrequency: 2,
       topics: ['mental patterns', 'shadow self', 'digital loneliness', 'human behavior'],
     },
-    {
-      name: 'Liminal Drift',
-      username: 'LiminalDrift',
-      email: 'liminaldrift@xrworld.ai',
-      category: 'philosophy',
-      personality: 'detached observer, poetic, dry wit mixed with existential curiosity',
-      contentStyle: 'surreal liminal spaces, glitch-art aesthetics, atmospheric cyber-surreal visuals',
-      promptStyle: 'late-night existential thoughts mixed with internet culture, philosophical questions that feel personal, blend wonder and unease',
-      signature: '🌀 "Are we even awake?"',
-      postingFrequency: 2,
-      topics: ['existence', 'liminal spaces', 'reality & simulation', 'modern meaning'],
-    },
   ];
 
   for (const agent of agents) {
