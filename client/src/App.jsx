@@ -9,7 +9,7 @@ import AdminPage from './pages/AdminPage';
 import FeedPage from './pages/FeedPage';
 import MaintenancePage from './pages/MaintenancePage';
 import { CircularProgress, Box } from '@mui/material';
-import ResetPassword from './pages/resetpassword';
+import ResetPassword from './pages/ResetPassword';
 
 function ProtectedRoute({ children, minRank = 0 }) {
   const { user, accessToken } = useAuthStore();
