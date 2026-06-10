@@ -7,6 +7,7 @@ import {
   SmartToy, Timeline, CheckCircle, PendingActions, PublishedWithChanges,
   WarningAmber, Refresh, PowerSettingsNew, PlayArrow,
 } from '@mui/icons-material';
+import UploadIcon from '@mui/icons-material/Upload';
 import { aiAdminApi } from '../api/client';
 import AIContentCard from '../components/AIContentCard';
 import toast from 'react-hot-toast';
@@ -134,6 +135,53 @@ export default function AICenterPage() {
       setTimeout(loadAll, 3000);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to trigger');
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  //Bulk publish 
+  const bulkPublish = async () => {
+    const toPublish = queue.filter((c) => c.status === 'approved');
+    if (!toPublish.length) return;
+    setTriggering(true);
+    try {
+      await Promise.all(toPublish.map(c => aiAdminApi.publish(c._id)));
+      toast.success(`Successfully published ${toPublish.length} items`);
+      loadAll();
+    } catch (err) {
+      toast.error('Failed to bulk publish items');
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  //Bulk Approve 
+  const bulkApprove = async () => {
+    const toApprove = queue.filter((c) => c.status === 'pending');
+    if (!toApprove.length) return;
+    setTriggering(true);
+    try {
+      await Promise.all(toApprove.map(c => aiAdminApi.approve(c._id)));
+      toast.success(`Successfully approved ${toApprove.length} items`);
+      loadAll();
+    } catch (err) {
+      toast.error('Failed to bulk approve items');
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  //Bulk Accept 
+  const bulkAccept = async () => {
+    if (!failed.length) return;
+    setTriggering(true);
+    try {
+      await Promise.all(failed.map(c => aiAdminApi.approve(c._id)));
+      toast.success(`Successfully accepted ${failed.length} failed items`);
+      loadAll();
+    } catch (err) {
+      toast.error('Failed to bulk accept failed items');
     } finally {
       setTriggering(false);
     }
@@ -330,7 +378,7 @@ export default function AICenterPage() {
                 try {
                   const res = await aiAdminApi.updateSettings({ aiInterval: val });
                   setSettings(res.data);
-                  toast.success(`Interval updated to ${val < 60 ? val + ' mins' : (val/60).toFixed(1) + ' hrs'}`);
+                  toast.success(`Interval updated to ${val < 60 ? val + ' mins' : (val / 60).toFixed(1) + ' hrs'}`);
                 } catch {
                   toast.error('Failed to update interval');
                 } finally {
@@ -353,8 +401,8 @@ export default function AICenterPage() {
                 settings.aiMode === 'manual'
                   ? '🔒 Admin publishes manually'
                   : settings.aiMode === 'semi'
-                  ? '🔔 Auto-publish + notify admin'
-                  : '⚡ Silent auto-publish'
+                    ? '🔔 Auto-publish + notify admin'
+                    : '⚡ Silent auto-publish'
               }
               size="small"
               sx={{
@@ -371,7 +419,26 @@ export default function AICenterPage() {
       {/* ── Approved queue (ready to publish) ── */}
       {approvedQueue.length > 0 && (
         <Box sx={{ mb: 4 }}>
-          <SectionTitle>✅ Approved — Ready to Publish ({approvedQueue.length})</SectionTitle>
+          <SectionTitle>✅ Approved — Ready to Publish ({approvedQueue.length})
+
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<UploadIcon />}
+              onClick={bulkPublish}
+              disabled={triggering || status?.isRunning}
+              sx={{
+                borderColor: '#6366f144',
+                color: '#8581f8ff',
+                left: "65%",
+                fontSize: '0.72rem',
+                '&:hover': { borderColor: '#6366f1', background: 'rgba(99,102,241,0.08)' },
+              }}
+            >
+              {triggering || status?.isRunning ? 'Publishing...' : 'Publish All'}
+            </Button>
+
+          </SectionTitle>
           <Grid container spacing={2}>
             {approvedQueue.map((c) => (
               <Grid item xs={12} sm={6} md={4} key={c._id}>
@@ -385,7 +452,25 @@ export default function AICenterPage() {
       {/* ── Pending queue ── */}
       {pendingQueue.length > 0 && (
         <Box sx={{ mb: 4 }}>
-          <SectionTitle>⏳ Pending Review ({pendingQueue.length})</SectionTitle>
+          <SectionTitle>⏳ Pending Review ({pendingQueue.length})
+
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<CheckCircle />}
+              onClick={bulkApprove}
+              disabled={triggering || status?.isRunning}
+              sx={{
+                borderColor: '#6366f144',
+                color: '#8581f8ff',
+                fontSize: '0.72rem',
+                '&:hover': { borderColor: '#6366f1', background: 'rgba(99,102,241,0.08)' },
+              }}
+            >
+              {triggering || status?.isRunning ? 'Accepting...' : 'Accept All'}
+            </Button>
+
+          </SectionTitle>
           <Grid container spacing={2}>
             {pendingQueue.map((c) => (
               <Grid item xs={12} sm={6} md={4} key={c._id}>
@@ -408,7 +493,25 @@ export default function AICenterPage() {
       {/* ── Failed Jobs ── */}
       {failed.length > 0 && (
         <Box>
-          <SectionTitle>❌ Failed Jobs ({failed.length})</SectionTitle>
+          <SectionTitle>❌ Failed Jobs ({failed.length})
+
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<CheckCircle />}
+              onClick={bulkAccept}
+              disabled={triggering || status?.isRunning}
+              sx={{
+                borderColor: '#6366f144',
+                color: '#8581f8ff',
+                fontSize: '0.72rem',
+                '&:hover': { borderColor: '#6366f1', background: 'rgba(99,102,241,0.08)' },
+              }}
+            >
+              {triggering || status?.isRunning ? 'Accepting...' : 'Accept All'}
+            </Button>
+
+          </SectionTitle>
           <Grid container spacing={2}>
             {failed.map((c) => (
               <Grid item xs={12} sm={6} md={4} key={c._id}>
