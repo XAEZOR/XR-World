@@ -11,13 +11,13 @@ const INTEREST_KEYWORDS = ['AI', 'tech', 'startup', 'anime', 'programming'];
 const normalizeInterest = (value) => Math.round((value / 100) * 80);
 
 /**
- * Collect daily trending searches from Google Trends (US region).
+ * Collect daily trending searches from Google Trends (IN region).
  *
  * @returns {Array<{ topic, source, score, category, url, timestamp }>}
  */
 const collectDailyTrends = async () => {
   try {
-    const raw = await googleTrends.dailyTrends({ geo: 'US' });
+    const raw = await googleTrends.dailyTrends({ geo: 'IN' });
     const parsed = JSON.parse(raw);
     const trendingStories =
       parsed?.default?.trendingSearchesDays?.[0]?.trendingSearches ?? [];
