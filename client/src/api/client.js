@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
 // In dev: Vite proxies /api → localhost:5000 (see vite.config.js)
-// In prod (Vercel): VITE_API_URL = https://your-app.onrender.com
+// In prod (Vercel): VITE_API_URL = (render url)
 const BASE_URL = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api`
   : '/api';

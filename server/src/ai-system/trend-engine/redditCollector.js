@@ -33,6 +33,11 @@ const SUBREDDITS = [
   'startups',
   'coding',
   'Futurology',
+  'btechtards',
+  'developersindia',
+  'HiAnimeZone',
+  'mathematics',
+
 ];
 
 const containsBlockedKeyword = (title) => {
@@ -46,6 +51,7 @@ const containsBlockedKeyword = (title) => {
  *
  * @returns {Array<{ topic, source, score, category, url, timestamp }>}
  */
+
 export const collectRedditTrends = async () => {
   const results = [];
 
@@ -60,14 +66,14 @@ export const collectRedditTrends = async () => {
       const posts = data?.data?.children ?? [];
 
       for (const { data: post } of posts) {
-        // Skip NSFW content
-        if (post.over_18) continue;
-        // Skip low-engagement posts
-        if (post.score < 100) continue;
-        // Skip political content
-        if (containsBlockedKeyword(post.title)) continue;
-        // Skip stickied mod posts
-        if (post.stickied) continue;
+        // [Dont for now , we have no filters for now] Skip NSFW content
+        //if (post.over_18) continue;
+        // [Dont for now , we have no filters for now] Skip low-engagement posts
+        //if (post.score < 100) continue;
+        // [Dont for now , we have no filters for now] Skip political content
+        //if (containsBlockedKeyword(post.title)) continue;
+        // [Dont for now , we have no filters for now] Skip stickied mod posts
+        //if (post.stickied) continue;
 
         results.push({
           topic: post.title,

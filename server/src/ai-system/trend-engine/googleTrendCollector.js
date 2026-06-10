@@ -48,7 +48,7 @@ const collectInterestOverTime = async () => {
     try {
       const raw = await googleTrends.interestOverTime({
         keyword,
-        geo: 'US',
+        geo: 'IN',
         startTime: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // past week
       });
       const parsed = JSON.parse(raw);
