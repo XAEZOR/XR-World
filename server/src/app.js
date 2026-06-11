@@ -72,8 +72,21 @@ app.use((_, res) => res.status(404).json({ error: 'Not found' }));
 
 // ─── Error Handler ───────────────────────────────────────────────────────────
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+  console.error('💥 Error caught in handler:', err);
+
+  const status = err.status || err.statusCode || 500;
+  
+  if (env.NODE_ENV === 'production') {
+    // In production, do not leak 5xx server details or arbitrary database errors
+    const message = status < 500 ? err.message : 'Internal server error';
+    return res.status(status).json({ error: message });
+  }
+
+  // In development, return the detailed error message and stack trace
+  res.status(status).json({
+    error: err.message || 'Internal server error',
+    stack: err.stack,
+  });
 });
 
 export default app;
