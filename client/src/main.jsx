@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
+import ErrorBoundary from './components/ErrorBoundary';
 import './index.css';
 
 const darkTheme = createTheme({
@@ -61,17 +62,19 @@ const darkTheme = createTheme({
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <ThemeProvider theme={darkTheme}>
-      <CssBaseline />
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: { background: '#27272a', color: '#fafafa', border: '1px solid #3f3f46' },
-        }}
-      />
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider theme={darkTheme}>
+        <CssBaseline />
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: { background: '#27272a', color: '#fafafa', border: '1px solid #3f3f46' },
+          }}
+        />
+      </ThemeProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );
