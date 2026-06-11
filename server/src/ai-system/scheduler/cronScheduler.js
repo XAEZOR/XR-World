@@ -10,6 +10,7 @@ import { moderateAndScore } from '../moderation/qualityScorer.js';
 import { GeneratedContent } from '../../models/GeneratedContent.js';
 import { publishToXR } from '../publisher/xrPublisher.js';
 import { Setting } from '../../models/Setting.js';
+import { PipelineLog } from '../../models/PipelineLog.js';
 
 /**
  * Module-level lock — prevents concurrent pipeline runs.
@@ -54,15 +55,31 @@ const runAIPipeline = async () => {
   lastRunStatus = 'running';
   lastRun = new Date();
 
+  // Create pipeline execution log
+  const logDoc = await PipelineLog.create({
+    startTime: lastRun,
+    status: 'running',
+    stepsCompleted: [],
+    metadata: {},
+  });
+
   try {
     // ── Kill-switch: check DB setting before doing anything ─────────────────
     const settings = await Setting.findOne({ key: 'global' });
     if (!settings?.aiPostingEnabled) {
       console.log('[AI System] Posting disabled — skipping');
       lastRunStatus = 'disabled';
+      
+      logDoc.status = 'success';
+      logDoc.endTime = new Date();
+      logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+      logDoc.metadata.skipped = 'posting_disabled';
+      await logDoc.save();
       return;
     }
     const aiMode = settings.aiMode || 'manual';
+    logDoc.metadata.aiMode = aiMode;
+    await logDoc.save();
 
     console.log(`[AI System] Pipeline started (mode: ${aiMode})`);
 
@@ -71,22 +88,54 @@ const runAIPipeline = async () => {
     if (!topTrends || topTrends.length === 0) {
       console.log('[AI System] No new trends found — pipeline done early');
       lastRunStatus = 'success';
+
+      logDoc.status = 'success';
+      logDoc.endTime = new Date();
+      logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+      logDoc.metadata.skipped = 'no_trends';
+      logDoc.stepsCompleted.push('collectTrends');
+      await logDoc.save();
       return;
     }
+    logDoc.stepsCompleted.push('collectTrends');
+    logDoc.metadata.trend = topTrends[0];
+    await logDoc.save();
 
     // ── Step 4: content planner ──────────────────────────────────────────────
     const plan = await planContent(topTrends[0]);
     if (!plan) {
       console.log('[AI System] Content plan skipped (duplicate or LLM error)');
       lastRunStatus = 'success';
+
+      logDoc.status = 'success';
+      logDoc.endTime = new Date();
+      logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+      logDoc.metadata.skipped = 'duplicate_or_planner_error';
+      logDoc.stepsCompleted.push('planContent');
+      await logDoc.save();
       return;
     }
     console.log(`[AI System] Plan ready — category: ${plan.category}, creator: ${plan.creatorType}`);
+    logDoc.stepsCompleted.push('planContent');
+    logDoc.metadata.plan = {
+      category: plan.category,
+      title: plan.title,
+      creatorType: plan.creatorType,
+      imagePrompt: plan.imagePrompt,
+      contentDocId: plan.contentDocId,
+    };
+    await logDoc.save();
 
     // ── Step 5: image generation + Cloudinary upload + caption ──────────────
     const enhancedPrompt = buildImagePrompt(plan.imagePrompt, plan.category);
     const { buffer, filename } = await generateImage(enhancedPrompt);
+    logDoc.stepsCompleted.push('generateImage');
+    await logDoc.save();
+
     const imageUrl = await uploadImageBuffer(buffer, filename);
+    logDoc.stepsCompleted.push('uploadImage');
+    logDoc.metadata.imageUrl = imageUrl;
+    await logDoc.save();
 
     await GeneratedContent.findByIdAndUpdate(plan.contentDocId, {
       generatedImageUrl: imageUrl,
@@ -100,14 +149,30 @@ const runAIPipeline = async () => {
       existingCaption: plan.caption,
     });
     console.log(`[AI System] Image uploaded + caption ready (${caption?.length ?? 0} chars)`);
+    logDoc.stepsCompleted.push('generateCaption');
+    logDoc.metadata.caption = caption;
+    await logDoc.save();
 
     // ── Step 6: moderation + quality scoring ─────────────────────────────────
     const freshContent = await GeneratedContent.findById(plan.contentDocId);
     const modResult = await moderateAndScore(freshContent, topTrends[0].viralityScore);
 
+    logDoc.stepsCompleted.push('moderate');
+    logDoc.metadata.moderation = {
+      approved: modResult.approved,
+      reason: modResult.reason,
+      score: modResult.score,
+    };
+    await logDoc.save();
+
     if (!modResult.approved) {
       console.log(`[AI System] Moderation rejected — reason: ${modResult.reason}`);
       lastRunStatus = 'success'; // Not a crash — just a low-quality result
+
+      logDoc.status = 'success';
+      logDoc.endTime = new Date();
+      logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+      await logDoc.save();
       return;
     }
 
@@ -127,12 +192,24 @@ const runAIPipeline = async () => {
       });
       console.log(`[AI System] Auto-published (${aiMode} mode)`);
     }
+    logDoc.stepsCompleted.push('publish');
 
     lastRunStatus = 'success';
     console.log('[AI System] Pipeline complete ✅');
+
+    logDoc.status = 'success';
+    logDoc.endTime = new Date();
+    logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+    await logDoc.save();
   } catch (err) {
     lastRunStatus = 'failed';
     console.error('[AI System ERROR]', err.message || err);
+
+    logDoc.status = 'failed';
+    logDoc.error = err.message || String(err);
+    logDoc.endTime = new Date();
+    logDoc.durationMs = logDoc.endTime - logDoc.startTime;
+    await logDoc.save();
   } finally {
     isRunning = false;
   }
