@@ -28,7 +28,7 @@ No preamble, no markdown fences, no explanation — just the raw JSON object.`;
  * @param {string} category
  * @returns {string}
  */
-const buildUserPrompt = (topic, category) => {
+const buildUserPrompt = (topic, category, memoryContext = '') => {
   const styleMap = {
     meme: 'meme',
     tech: 'news-card',
@@ -41,7 +41,7 @@ const buildUserPrompt = (topic, category) => {
   return `Trending topic: "${topic}"
 Category hint: ${category}
 Create a ${postStyle} post that will go viral on a Gen Z social platform.
-Make it feel authentic, not corporate. Use current internet culture references where relevant.`;
+Make it feel authentic, not corporate. Use current internet culture references where relevant.${memoryContext}`;
 };
 
 /**
@@ -98,6 +98,21 @@ export const planContent = async (trend) => {
     return null;
   }
 
+  // 2b. Retrieve recent posts in the same category for context memory
+  let memoryContext = '';
+  try {
+    const recentItems = await GeneratedContent.find({ category })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .select('topic caption');
+    if (recentItems.length > 0) {
+      memoryContext = '\n\nHere are the topics and captions you recently posted in this category. Do NOT repeat these themes or write similar captions:\n' +
+        recentItems.map((item, idx) => `${idx + 1}. Topic: "${item.topic}" | Caption: "${item.caption}"`).join('\n');
+    }
+  } catch (err) {
+    console.warn('[AI Planner] Failed to load recent content for memory context:', err.message);
+  }
+
   // 3. Call the LLM
   console.log(`[AI Planner] Planning content for: "${topic}" (${category})`);
 
@@ -105,7 +120,7 @@ export const planContent = async (trend) => {
     model: aiConfig.LLM_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: buildUserPrompt(topic, category) },
+      { role: 'user', content: buildUserPrompt(topic, category, memoryContext) },
     ],
     temperature: 0.85,
     max_tokens: 500,
