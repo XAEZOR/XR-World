@@ -13,6 +13,7 @@ import {
   getAgents,
   getFailedJobs,
   triggerRun,
+  getPipelineLogs,
 } from '../controllers/aiAdmin.controller.js';
 
 const router = Router();
@@ -22,6 +23,9 @@ router.use(auth, requireMod);
 
 // System status
 router.get('/status', getStatus);
+
+// Pipeline run execution logs
+router.get('/logs', getPipelineLogs);
 
 // Content queue (pending + approved)
 router.get('/queue', getQueue);

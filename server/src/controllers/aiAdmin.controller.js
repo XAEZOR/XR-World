@@ -9,6 +9,7 @@ import { generateImage } from '../ai-system/generators/imageGenerator.js';
 import { uploadImageBuffer } from '../ai-system/publisher/cloudinaryUploader.js';
 import { generateCaption } from '../ai-system/generators/captionGenerator.js';
 import { getSchedulerState, triggerManualRun, reloadScheduler } from '../ai-system/scheduler/cronScheduler.js';
+import { PipelineLog } from '../models/PipelineLog.js';
 
 
 /**
@@ -265,6 +266,21 @@ export const triggerRun = async (req, res) => {
       console.error('[Admin] Manual trigger failed:', err.message)
     );
     res.json({ success: true, message: 'Pipeline triggered — check server logs' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * GET /api/admin/ai/logs
+ * Returns the latest 50 pipeline logs.
+ */
+export const getPipelineLogs = async (req, res) => {
+  try {
+    const logs = await PipelineLog.find()
+      .sort({ startTime: -1 })
+      .limit(50);
+    res.json({ logs });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
