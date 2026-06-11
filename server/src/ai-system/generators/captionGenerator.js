@@ -1,24 +1,6 @@
-import OpenAI from 'openai';
 import { aiConfig } from '../config/aiConfig.js';
 import { GeneratedContent } from '../../models/GeneratedContent.js';
-
-/**
- * Lazy-initialized LLM client — same OpenRouter instance as contentPlanner.
- */
-let _client = null;
-const getClient = () => {
-  if (!_client) {
-    _client = new OpenAI({
-      apiKey: aiConfig.OPENROUTER_API_KEY,
-      baseURL: aiConfig.OPENROUTER_BASE_URL,
-      defaultHeaders: {
-        'HTTP-Referer': 'https://xr-world.app',
-        'X-Title': 'XR World AI System',
-      },
-    });
-  }
-  return _client;
-};
+import { callLLM } from '../utils/openAIClient.js';
 
 /**
  * Gen Z viral slang/phrases that signal high-engagement captions.
@@ -62,8 +44,7 @@ Return ONLY a JSON object: {"caption": "...", "hashtags": ["tag1", "tag2", ...]}
   let hashtags = [];
 
   try {
-    const client = getClient();
-    const response = await client.chat.completions.create({
+    const response = await callLLM({
       model: aiConfig.LLM_MODEL,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.9,

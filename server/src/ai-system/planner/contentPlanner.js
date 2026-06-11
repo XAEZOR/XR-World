@@ -1,32 +1,9 @@
-import OpenAI from 'openai';
 import { aiConfig } from '../config/aiConfig.js';
 import { GeneratedContent } from '../../models/GeneratedContent.js';
 import { selectCategory } from './categorySelector.js';
 import { isDuplicate } from './duplicateChecker.js';
 import { TrendCache } from '../../models/TrendCache.js';
-
-/**
- * Lazy-initialized OpenAI client pointed at OpenRouter.
- * We init on first call so the module can be imported without crashing
- * if the API key hasn't been set yet.
- */
-let _client = null;
-const getClient = () => {
-  if (!_client) {
-    if (!aiConfig.OPENROUTER_API_KEY) {
-      throw new Error('[AI Planner] OPENROUTER_API_KEY is not set in environment');
-    }
-    _client = new OpenAI({
-      apiKey: aiConfig.OPENROUTER_API_KEY,
-      baseURL: aiConfig.OPENROUTER_BASE_URL,
-      defaultHeaders: {
-        'HTTP-Referer': 'https://xr-world.app',
-        'X-Title': 'XR World AI System',
-      },
-    });
-  }
-  return _client;
-};
+import { callLLM } from '../utils/openAIClient.js';
 
 /**
  * Build the LLM system prompt for content strategy.
@@ -124,8 +101,7 @@ export const planContent = async (trend) => {
   // 3. Call the LLM
   console.log(`[AI Planner] Planning content for: "${topic}" (${category})`);
 
-  const client = getClient();
-  const response = await client.chat.completions.create({
+  const response = await callLLM({
     model: aiConfig.LLM_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
