@@ -17,20 +17,38 @@ export const generateImage = async (prompt) => {
 
   console.log(`[Image Gen] Requesting image from Pollinations...`);
 
-  const response = await axios.get(url, {
-    responseType: 'arraybuffer',
-    timeout: 60000, // Pollinations can be slow — give it 60s
-    headers: {
-      'Accept': 'image/jpeg, image/png, image/*',
-    },
-  });
+  const maxRetries = aiConfig.MAX_RETRIES || 3;
+  let lastError = null;
 
-  const contentType = response.headers['content-type'] ?? 'image/jpeg';
-  const ext = contentType.includes('png') ? 'png' : 'jpg';
-  const filename = `ai-content-${Date.now()}.${ext}`;
-  const buffer = Buffer.from(response.data);
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 60000, // Pollinations can be slow — give it 60s
+        headers: {
+          'Accept': 'image/jpeg, image/png, image/*',
+        },
+      });
 
-  console.log(`[Image Gen] Received image — ${(buffer.length / 1024).toFixed(1)} KB`);
+      const contentType = response.headers['content-type'] ?? 'image/jpeg';
+      const ext = contentType.includes('png') ? 'png' : 'jpg';
+      const filename = `ai-content-${Date.now()}.${ext}`;
+      const buffer = Buffer.from(response.data);
 
-  return { buffer, filename, contentType };
+      console.log(`[Image Gen] Received image — ${(buffer.length / 1024).toFixed(1)} KB`);
+
+      return { buffer, filename, contentType };
+    } catch (err) {
+      lastError = err;
+      console.warn(`[Image Gen] Attempt ${attempt}/${maxRetries} failed: ${err.message}`);
+      if (attempt < maxRetries) {
+        // Exponential backoff with jitter
+        const delay = Math.pow(2, attempt) * 2000 + Math.random() * 1000;
+        console.warn(`[Image Gen] Waiting ${Math.round(delay)}ms before retry...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+  }
+
+  throw new Error(`[Image Gen] Image generation failed after ${maxRetries} attempts. Last error: ${lastError.message}`);
 };
