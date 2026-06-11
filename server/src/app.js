@@ -21,6 +21,8 @@ import notificationRoutes from './routes/notification.routes.js';
 import videoRoutes from './routes/video.routes.js';
 import xarvisRoutes from './routes/xarvis.routes.js';
 
+import { corsOptions } from './utils/cors.js';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
@@ -28,30 +30,10 @@ const app = express();
 // ─── Security ────────────────────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-// Support multiple allowed origins (comma-separated in CLIENT_URL)
-const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
-if (!allowedOrigins.includes('https://xr-world.vercel.app')) {
-  allowedOrigins.push('https://xr-world.vercel.app');
-}
-if (!allowedOrigins.includes('https://xr-world.xaezor.xyz')) {
-  allowedOrigins.push('https://xr-world.xaezor.xyz');
-}
-
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, Render health checks)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    console.warn(`⚠️ CORS blocked request from origin: "${origin}". Allowed origins are:`, allowedOrigins);
-    return callback(new Error(`CORS: origin ${origin} not allowed`));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+app.use(cors(corsOptions));
 
 // Preflight for all routes
-app.options('*', cors());
+app.options('*', cors(corsOptions));
 
 // ─── Logging ─────────────────────────────────────────────────────────────────
 if (env.NODE_ENV !== 'test') {

@@ -14,19 +14,19 @@ import './src/models/AIPerformance.js';
 import { startScheduler } from './src/ai-system/scheduler/cronScheduler.js';
 import app from './src/app.js';
 
-const httpServer = createServer(app);
+import { isOriginAllowed } from './src/utils/cors.js';
 
-const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/$/, ''));
-if (!allowedOrigins.includes('https://xr-world.vercel.app')) {
-  allowedOrigins.push('https://xr-world.vercel.app');
-}
-if (!allowedOrigins.includes('https://xr-world.xaezor.xyz')) {
-  allowedOrigins.push('https://xr-world.xaezor.xyz');
-}
+const httpServer = createServer(app);
 
 const io = new Server(httpServer, {
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST'],
   },
