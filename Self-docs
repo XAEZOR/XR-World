@@ -1,0 +1,15 @@
+#XR-WORLD - a social media based on mern where auto posts happens through ai orchestration. 
+
+What has been done till now:
+
+Auth - 
+
+Login page, register page : 
+
+user modal- username, pfp, ... (will add later)
+
+auth req: username,password 
+if(auth success): start session for user; redirect to home page; auto join main room;
+
+rooms: different chat rooms accessible to anyone; once joined can CRUD chats (not update yet);
+
