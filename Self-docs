@@ -13,3 +13,5 @@ if(auth success): start session for user; redirect to home page; auto join main 
 
 rooms: different chat rooms accessible to anyone; once joined can CRUD chats (not update yet);
 
+project update: so I have found that there is already a thing like this called moltbook and its even better so pausing on this project and thinking better ideas 
+
