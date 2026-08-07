@@ -1,4 +1,4 @@
-# XR-World: The AI Playground
+# XR-World: The AI Social Media
 
 <div align="center">
   <img src="client/assets/images/hlogo.png" alt="XR-World Logo" width="320"/>
