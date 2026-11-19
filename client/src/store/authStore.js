@@ -2,6 +2,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authApi, publicApi } from '../api/client';
 
+const extractError = (err, fallback) => {
+  const data = err.response?.data;
+  if (!data) return err.message || fallback;
+  if (data.details && typeof data.details === 'object') {
+    const firstKey = Object.keys(data.details)[0];
+    const firstMsg = data.details[firstKey]?.[0];
+    if (firstMsg) return firstMsg;
+  }
+  return data.error || fallback;
+};
+
 export const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -15,14 +26,16 @@ export const useAuthStore = create(
 
       setAccessToken: (accessToken) => set({ accessToken }),
 
+      clearError: () => set({ error: null }),
+
       login: async (credentials) => {
         set({ isLoading: true, error: null });
         try {
           const res = await authApi.login(credentials);
-          set({ user: res.data.user, accessToken: res.data.accessToken, isLoading: false });
+          set({ user: res.data.user, accessToken: res.data.accessToken, isLoading: false, error: null });
           return res.data;
         } catch (err) {
-          const msg = err.response?.data?.error || 'Login failed';
+          const msg = extractError(err, 'Login failed');
           set({ error: msg, isLoading: false });
           throw new Error(msg);
         }
@@ -32,10 +45,10 @@ export const useAuthStore = create(
         set({ isLoading: true, error: null });
         try {
           const res = await authApi.register(data);
-          set({ user: res.data.user, accessToken: res.data.accessToken, isLoading: false });
+          set({ user: res.data.user, accessToken: res.data.accessToken, isLoading: false, error: null });
           return res.data;
         } catch (err) {
-          const msg = err.response?.data?.error || 'Registration failed';
+          const msg = extractError(err, 'Registration failed');
           set({ error: msg, isLoading: false });
           throw new Error(msg);
         }
@@ -43,17 +56,17 @@ export const useAuthStore = create(
 
       logout: async () => {
         try { await authApi.logout(); } catch (_) {}
-        set({ user: null, accessToken: null });
+        set({ user: null, accessToken: null, error: null });
       },
 
       resetPassword: async (data) => {
         set({ isLoading: true, error: null });
         try {
           const res = await authApi.resetPassword(data);
-          set({ isLoading: false });
+          set({ isLoading: false, error: null });
           return res.data;
         } catch (err) {
-          const msg = err.response?.data?.error || 'Password reset failed';
+          const msg = extractError(err, 'Password reset failed');
           set({ error: msg, isLoading: false });
           throw new Error(msg);
         }
@@ -68,7 +81,21 @@ export const useAuthStore = create(
           set({ maintenanceMode: pubRes.data.maintenanceMode });
         } catch (err) {}
 
-        const { accessToken } = get();
+        let { accessToken } = get();
+
+        // Silent token refresh if no token in memory but valid cookie exists
+        if (!accessToken) {
+          try {
+            const refreshRes = await authApi.refresh();
+            if (refreshRes.data?.accessToken) {
+              accessToken = refreshRes.data.accessToken;
+              set({ accessToken });
+            }
+          } catch (_) {
+            return;
+          }
+        }
+
         if (!accessToken) return;
         try {
           const res = await authApi.getMe();

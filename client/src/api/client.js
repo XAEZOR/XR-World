@@ -57,7 +57,7 @@ api.interceptors.response.use(
 
       isRefreshing = true;
       try {
-        const res = await axios.post('/api/auth/refresh', {}, { withCredentials: true });
+        const res = await axios.post(`${BASE_URL}/auth/refresh`, {}, { withCredentials: true });
         const { accessToken } = res.data;
         useAuthStore.getState().setAccessToken(accessToken);
         processQueue(null, accessToken);
@@ -82,6 +82,7 @@ export default api;
 export const authApi = {
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
+  refresh: () => axios.post(`${BASE_URL}/auth/refresh`, {}, { withCredentials: true }),
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
   resetPassword: (data) => api.post('/auth/reset-password', data),
