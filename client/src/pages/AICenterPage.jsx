@@ -16,23 +16,34 @@ import toast from 'react-hot-toast';
 function StatCard({ icon, label, value, color = '#6366f1' }) {
   return (
     <Paper
+      elevation={0}
       sx={{
         p: 2.5,
-        background: 'linear-gradient(145deg, #18181b, #1c1c20)',
-        border: '1px solid #27272a',
-        borderRadius: 3,
+        background: 'linear-gradient(145deg, rgba(28, 28, 42, 0.78) 0%, rgba(18, 18, 28, 0.88) 100%)',
+        backdropFilter: 'blur(24px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+        border: '1px solid rgba(255, 255, 255, 0.12)',
+        boxShadow: 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.16), 0 12px 30px -10px rgba(0, 0, 0, 0.6)',
+        borderRadius: '20px',
         display: 'flex',
         alignItems: 'center',
         gap: 2,
+        transition: 'all 0.25s ease',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          borderColor: `${color}66`,
+          boxShadow: `inset 0 1px 1px 0 rgba(255, 255, 255, 0.25), 0 16px 36px -10px rgba(0, 0, 0, 0.7), 0 0 18px ${color}20`,
+        },
       }}
     >
       <Box
         sx={{
           width: 44,
           height: 44,
-          borderRadius: 2,
+          borderRadius: '14px',
           background: `${color}18`,
           border: `1px solid ${color}33`,
+          boxShadow: `0 0 12px ${color}22`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -42,10 +53,10 @@ function StatCard({ icon, label, value, color = '#6366f1' }) {
         {icon}
       </Box>
       <Box>
-        <Typography variant="caption" sx={{ color: '#71717a', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.6rem' }}>
+        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.5)', textTransform: 'uppercase', letterSpacing: 0.6, fontSize: '0.62rem', fontWeight: 600 }}>
           {label}
         </Typography>
-        <Typography variant="h6" fontWeight={700} sx={{ color: '#e4e4e7', lineHeight: 1 }}>
+        <Typography variant="h6" fontWeight={800} sx={{ color: '#fff', lineHeight: 1.1, mt: 0.2 }}>
           {value ?? '—'}
         </Typography>
       </Box>
@@ -286,12 +297,16 @@ export default function AICenterPage() {
 
       {/* ── Control Panel ── */}
       <Paper
+        elevation={0}
         sx={{
-          p: 3,
+          p: { xs: 2.5, sm: 3.5 },
           mb: 4,
-          background: 'linear-gradient(145deg, #18181b, #1c1c20)',
-          border: '1px solid #27272a',
-          borderRadius: 3,
+          background: 'linear-gradient(145deg, rgba(28, 28, 42, 0.85) 0%, rgba(18, 18, 28, 0.92) 100%)',
+          backdropFilter: 'blur(30px) saturate(190%)',
+          WebkitBackdropFilter: 'blur(30px) saturate(190%)',
+          border: '1px solid rgba(255, 255, 255, 0.14)',
+          boxShadow: 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.2), 0 20px 50px -10px rgba(0, 0, 0, 0.7)',
+          borderRadius: '24px',
         }}
       >
         <SectionTitle>System Controls</SectionTitle>
