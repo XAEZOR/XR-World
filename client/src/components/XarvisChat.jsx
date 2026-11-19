@@ -227,8 +227,9 @@ export default function XarvisChat() {
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        background: 'rgba(10, 10, 15, 0.7)',
-        backdropFilter: 'blur(10px)',
+        background: 'linear-gradient(180deg, rgba(16, 16, 26, 0.75) 0%, rgba(10, 10, 18, 0.85) 100%)',
+        backdropFilter: 'blur(30px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(30px) saturate(190%)',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -239,8 +240,8 @@ export default function XarvisChat() {
           position: 'absolute',
           inset: 0,
           backgroundImage:
-            'linear-gradient(rgba(99, 102, 241, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.05) 1px, transparent 1px)',
-          backgroundSize: '30px 30px',
+            'linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
           pointerEvents: 'none',
           zIndex: 0,
         }}
@@ -250,13 +251,16 @@ export default function XarvisChat() {
       <Box
         sx={{
           p: 2,
-          borderBottom: '1px solid rgba(99, 102, 241, 0.2)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
           zIndex: 1,
-          background: 'rgba(15, 15, 25, 0.5)',
+          background: 'rgba(20, 20, 32, 0.45)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          boxShadow: 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.15)',
           flexShrink: 0,
         }}
       >
@@ -387,34 +391,37 @@ export default function XarvisChat() {
                 {/* Bubble */}
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Paper
+                    elevation={0}
                     sx={{
-                      p: '12px 16px',
+                      p: '13px 18px',
                       borderRadius:
                         msg.role === 'user'
-                          ? '18px 4px 18px 18px'
-                          : '4px 18px 18px 18px',
+                          ? '22px 6px 22px 22px'
+                          : '6px 22px 22px 22px',
                       background: msg.isError
-                        ? 'rgba(239,68,68,0.15)'
+                        ? 'rgba(239, 68, 68, 0.16)'
                         : msg.role === 'user'
-                        ? 'linear-gradient(135deg, #6366f1, #4f46e5)'
-                        : 'rgba(25, 25, 45, 0.85)',
+                        ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(168, 85, 247, 0.95))'
+                        : 'linear-gradient(145deg, rgba(28, 28, 44, 0.85) 0%, rgba(18, 18, 28, 0.9) 100%)',
+                      backdropFilter: 'blur(20px)',
+                      WebkitBackdropFilter: 'blur(20px)',
                       color: '#fff',
                       border: msg.isError
-                        ? '1px solid rgba(239,68,68,0.3)'
+                        ? '1px solid rgba(239, 68, 68, 0.35)'
                         : msg.role === 'user'
-                        ? 'none'
-                        : '1px solid rgba(99, 102, 241, 0.25)',
+                        ? '1px solid rgba(255, 255, 255, 0.25)'
+                        : '1px solid rgba(255, 255, 255, 0.12)',
                       boxShadow:
                         msg.role === 'user'
-                          ? '0 4px 20px rgba(99,102,241,0.3)'
-                          : '0 2px 12px rgba(0,0,0,0.3)',
+                          ? 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.35), 0 8px 24px rgba(99, 102, 241, 0.35)'
+                          : 'inset 0 1px 1px 0 rgba(255, 255, 255, 0.18), 0 8px 25px rgba(0, 0, 0, 0.45)',
                       wordBreak: 'break-word',
                     }}
                   >
                     <Typography
                       variant="body2"
                       component="div"
-                      sx={{ lineHeight: 1.7, fontSize: '0.9rem' }}
+                      sx={{ lineHeight: 1.7, fontSize: '0.88rem' }}
                     >
                       {msg.role === 'assistant' ? renderMarkdown(msg.text) : msg.text}
                     </Typography>
@@ -547,10 +554,13 @@ export default function XarvisChat() {
       <Box
         sx={{
           p: { xs: 1.5, md: 2 },
-          background: 'rgba(15, 15, 25, 0.8)',
-          borderTop: '1px solid rgba(99, 102, 241, 0.2)',
+          background: 'rgba(16, 16, 26, 0.75)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
           zIndex: 1,
           flexShrink: 0,
+          pb: 'max(14px, env(safe-area-inset-bottom, 14px))',
         }}
       >
         <Box
@@ -558,18 +568,20 @@ export default function XarvisChat() {
             maxWidth: 800,
             mx: 'auto',
             display: 'flex',
-            gap: 1,
+            gap: 1.2,
             alignItems: 'flex-end',
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: 3,
+            background: 'rgba(255, 255, 255, 0.05)',
+            backdropFilter: 'blur(16px)',
+            borderRadius: '20px',
             px: 2,
-            py: 0.75,
-            border: '1px solid rgba(255,255,255,0.1)',
+            py: 0.8,
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.3)',
             '&:focus-within': {
               borderColor: '#6366f1',
-              boxShadow: '0 0 12px rgba(99, 102, 241, 0.2)',
+              boxShadow: '0 0 16px rgba(99, 102, 241, 0.25), inset 0 1px 2px rgba(0, 0, 0, 0.3)',
             },
-            transition: 'all 0.3s',
+            transition: 'all 0.25s',
           }}
         >
           <TextField
@@ -592,7 +604,7 @@ export default function XarvisChat() {
               disableUnderline: true,
               sx: {
                 color: '#fff',
-                fontSize: '0.95rem',
+                fontSize: '0.9rem',
                 '& textarea': { color: '#fff' },
               },
             }}
@@ -603,12 +615,15 @@ export default function XarvisChat() {
                 onClick={() => handleSend()}
                 disabled={!input.trim() || isLoading}
                 sx={{
-                  color: input.trim() && !isLoading ? '#6366f1' : 'rgba(255,255,255,0.1)',
-                  mb: 0.5,
-                  transition: 'color 0.2s',
+                  color: '#fff',
+                  background: input.trim() && !isLoading ? 'linear-gradient(135deg, #6366f1, #8b5cf6)' : 'rgba(255, 255, 255, 0.06)',
+                  borderRadius: '14px',
+                  p: 0.9,
+                  mb: 0.3,
+                  boxShadow: input.trim() && !isLoading ? '0 4px 14px rgba(99,102,241,0.4)' : 'none',
+                  transition: 'all 0.2s',
                   '&:hover': {
-                    color: input.trim() && !isLoading ? '#818cf8' : undefined,
-                    background: 'transparent',
+                    background: input.trim() && !isLoading ? 'linear-gradient(135deg, #4f46e5, #7c3aed)' : undefined,
                   },
                 }}
               >
@@ -618,10 +633,10 @@ export default function XarvisChat() {
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                     style={{ display: 'flex' }}
                   >
-                    <IconWrapper icon={HugeIcons.ArrowRefresh01Icon} size={22} />
+                    <IconWrapper icon={HugeIcons.CircleArrowReload01Icon} size={20} color="#818cf8" />
                   </motion.div>
                 ) : (
-                  <IconWrapper icon={HugeIcons.SentIcon} size={22} variant="solid" />
+                  <IconWrapper icon={HugeIcons.SentIcon} size={20} variant="solid" color={input.trim() ? '#fff' : 'rgba(255,255,255,0.3)'} />
                 )}
               </IconButton>
             </span>
@@ -632,8 +647,8 @@ export default function XarvisChat() {
           sx={{
             textAlign: 'center',
             display: 'block',
-            color: 'rgba(255,255,255,0.15)',
-            mt: 0.75,
+            color: 'rgba(255,255,255,0.3)',
+            mt: 1,
             fontSize: '0.65rem',
           }}
         >
