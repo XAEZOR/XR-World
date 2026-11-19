@@ -8,7 +8,9 @@ export const validate = (schema, source = 'body') => (req, res, next) => {
   const result = schema.safeParse(req[source]);
   if (!result.success) {
     const errors = result.error.flatten().fieldErrors;
-    return res.status(422).json({ error: 'Validation failed', details: errors });
+    const firstKey = Object.keys(errors)[0];
+    const firstMsg = errors[firstKey]?.[0] || 'Validation failed';
+    return res.status(422).json({ error: firstMsg, details: errors });
   }
   req.validated = result.data;
   next();
@@ -19,22 +21,23 @@ export const validate = (schema, source = 'body') => (req, res, next) => {
 export const registerSchema = z.object({
   username: z
     .string()
-    .min(2, 'Username too short')
-    .max(30, 'Username too long')
-    .regex(/^[a-zA-Z0-9_\- ]+$/, 'Username contains invalid characters'),
-  email: z.string().email('Invalid email'),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+    .trim()
+    .min(2, 'Username must be at least 2 characters')
+    .max(30, 'Username cannot exceed 30 characters')
+    .regex(/^[a-zA-Z0-9_\-]+$/, 'Username can only contain letters, numbers, underscores, and hyphens'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100, 'Password is too long'),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.string().trim().min(1, 'Email or username is required'),
   password: z.string().min(1, 'Password is required'),
 });
 
 export const resetPasswordSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   secretkey: z.string().min(1, 'Secret key is required'),
-  newpassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  newpassword: z.string().min(6, 'Password must be at least 6 characters').max(100, 'Password is too long'),
 });
 
 export const createRoomSchema = z.object({

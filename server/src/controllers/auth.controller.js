@@ -11,7 +11,7 @@ import { Setting } from '../models/Setting.js';
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   path: '/',
 };
@@ -54,7 +54,7 @@ export const refresh = async (req, res) => {
     res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
     res.json({ accessToken });
   } catch (err) {
-    res.clearCookie('refreshToken');
+    res.clearCookie('refreshToken', { ...COOKIE_OPTIONS, maxAge: 0 });
     res.status(401).json({ error: err.message });
   }
 };
@@ -64,7 +64,7 @@ export const logout = async (req, res) => {
   if (token && req.user) {
     await logoutUser(req.user._id, token);
   }
-  res.clearCookie('refreshToken');
+  res.clearCookie('refreshToken', { ...COOKIE_OPTIONS, maxAge: 0 });
   res.json({ message: 'Logged out' });
 };
 

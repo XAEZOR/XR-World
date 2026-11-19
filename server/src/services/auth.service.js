@@ -18,6 +18,8 @@ export const issueTokens = (userId) => {
   return { accessToken, refreshToken };
 };
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * Hash a refresh token for storage
  */
@@ -33,12 +35,23 @@ export const registerUser = async ({ username, email, password }) => {
     throw new Error('Registration is currently disabled');
   }
 
-  const exists = await User.findOne({ $or: [{ email }, { username }] });
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanUsername = username.trim();
+
+  const exists = await User.findOne({
+    $or: [
+      { email: cleanEmail },
+      { username: { $regex: new RegExp(`^${escapeRegex(cleanUsername)}$`, 'i') } },
+    ],
+  });
   if (exists) {
-    throw new Error(exists.email === email ? 'Email already in use' : 'Username already taken');
+    if (exists.email.toLowerCase() === cleanEmail) {
+      throw new Error('Email already in use');
+    }
+    throw new Error('Username already taken');
   }
 
-  const user = new User({ username, email, passwordHash: password, rank: 1 });
+  const user = new User({ username: cleanUsername, email: cleanEmail, passwordHash: password, rank: 1 });
   await user.save();
 
   const { accessToken, refreshToken } = issueTokens(user._id);
@@ -50,10 +63,18 @@ export const registerUser = async ({ username, email, password }) => {
 };
 
 /**
- * Auth service: login
+ * Auth service: login (supports email or username, case-insensitive)
  */
 export const loginUser = async ({ email, password }) => {
-  const user = await User.findOne({ email }).select('+passwordHash +refreshTokens');
+  const identifier = (email || '').trim();
+  if (!identifier) throw new Error('Email or username is required');
+
+  const isEmail = identifier.includes('@');
+  const query = isEmail
+    ? { email: identifier.toLowerCase() }
+    : { username: { $regex: new RegExp(`^${escapeRegex(identifier)}$`, 'i') } };
+
+  const user = await User.findOne(query).select('+passwordHash +refreshTokens');
   if (!user) throw new Error('Invalid credentials');
 
   const valid = await user.comparePassword(password);
@@ -89,12 +110,14 @@ export const resetPasswordUser = async ({ email, secretkey, newpassword }) => {
     throw new Error("Invalid secret key");
   }
 
-  const user = await User.findOne({ email }).select('+passwordHash');
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const user = await User.findOne({ email: cleanEmail }).select('+passwordHash +refreshTokens');
   if (!user) {
     throw new Error("User not found");
   }
 
   user.passwordHash = newpassword;
+  user.refreshTokens = []; // Revoke existing sessions on password reset for security
   await user.save();
 };
 
