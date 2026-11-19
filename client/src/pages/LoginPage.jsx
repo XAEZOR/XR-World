@@ -1,141 +1,316 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Box, Paper, TextField, Button, Typography, Alert, CircularProgress } from '@mui/material';
+import {
+  Box,
+  Paper,
+  TextField,
+  Button,
+  Typography,
+  Alert,
+  CircularProgress,
+  IconButton,
+  InputAdornment,
+} from '@mui/material';
 import { useAuthStore } from '../store/authStore';
 import { motion } from 'framer-motion';
 import background from '../../assets/images/background.png';
 import logoz from '../../assets/images/hlogo.png';
-import IconButton from '@mui/material/IconButton';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import PersonOutline from '@mui/icons-material/PersonOutline';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import LoginIcon from '@mui/icons-material/Login';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
-  const { login, isLoading, error } = useAuthStore();
+  const { login, isLoading, error, clearError } = useAuthStore();
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
+  const handleChange = (field, value) => {
+    if (error) clearError();
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try { await login(form); } catch (_) { }
+    try {
+      await login(form);
+    } catch (_) {}
   };
 
   return (
     <Box
       component={motion.div}
-      initial={{ opacity: 0, filter: 'blur(10px)', scale: 2.4 }}
-      animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-      transition={{ easeIn: "linear", duration: 0.2 }}
-      className="flex items-center justify-center min-h-screen bg-[var(--bg-900)]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3 }}
+      className="flex items-center justify-center min-h-screen"
       sx={{
-        backgroundImage: `url(${background})`,
+        backgroundImage: `radial-gradient(ellipse at center, rgba(15, 23, 42, 0.4) 0%, rgba(0, 0, 0, 0.85) 100%), url(${background})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
-        boxShadow: 'inset 0px 0px 150px 40px rgba(0,0,0,0.9)'
+        p: { xs: 2, sm: 3 },
       }}
-
     >
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        style={{ width: '100%', maxWidth: 620, padding: '0 16px' }}
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        style={{ width: '100%', maxWidth: 460 }}
       >
         <Paper
           elevation={0}
           sx={{
-            p: 4,
-            background: 'transparent',
-            backdropFilter: 'blur(12px)',
-            borderRadius: 3,
+            p: { xs: 3, sm: 4.5 },
+            background:
+              'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.55) 50%, rgba(99, 102, 241, 0.12) 100%)',
+            backdropFilter: 'blur(24px) saturate(160%)',
+            borderRadius: 4,
+            border: '1px solid rgba(255, 255, 255, 0.18)',
+            boxShadow:
+              '0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 -1px 2px rgba(99, 102, 241, 0.2)',
+            position: 'relative',
+            overflow: 'hidden',
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '35%',
+              background:
+                'linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 100%)',
+              pointerEvents: 'none',
+            },
           }}
         >
-          {/* Logo */}
+          {/* Logo & Header */}
           <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <img src={logoz} alt="XRworld" style={{ width: '100%', height: '90%' }} />
-            <Typography variant="body2" color="var(--text-primary)" fontWeight={600} fontSize={28} mt={0.5}>
-              Sign in to your account
+            <Box
+              component="img"
+              src={logoz}
+              alt="XR-World"
+              sx={{
+                maxWidth: 220,
+                width: '75%',
+                height: 'auto',
+                display: 'block',
+                mx: 'auto',
+                mb: 1.5,
+                filter: 'drop-shadow(0 4px 12px rgba(99, 102, 241, 0.3))',
+              }}
+            />
+            <Typography
+              variant="h5"
+              fontWeight={700}
+              sx={{
+                color: '#ffffff',
+                letterSpacing: '-0.02em',
+                fontSize: { xs: '1.35rem', sm: '1.6rem' },
+              }}
+            >
+              Sign In
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ color: 'rgba(255, 255, 255, 0.65)', mt: 0.5, fontSize: '0.875rem' }}
+            >
+              Welcome back to the living AI world
             </Typography>
           </Box>
 
+          {/* Error Message */}
           {error && (
-            <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>
+            <Alert
+              severity="error"
+              sx={{
+                mb: 2.5,
+                borderRadius: 2.5,
+                backgroundColor: 'rgba(239, 68, 68, 0.18)',
+                color: '#fca5a5',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                '& .MuiAlert-icon': { color: '#f87171' },
+              }}
+            >
+              {error}
+            </Alert>
           )}
 
-          <form onSubmit={handleSubmit}>
+          {/* Form */}
+          <Box component="form" onSubmit={handleSubmit} noValidate>
             <TextField
-              fullWidth label="Email" type="email" variant="outlined" size="small"
-              value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+              fullWidth
+              label="Email or Username"
+              type="text"
+              variant="outlined"
+              size="medium"
+              autoComplete="username"
+              value={form.email}
+              onChange={(e) => handleChange('email', e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <PersonOutline sx={{ color: 'rgba(255, 255, 255, 0.55)', fontSize: 20 }} />
+                  </InputAdornment>
+                ),
+              }}
               sx={{
                 mb: 2,
                 '& .MuiOutlinedInput-root': {
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  borderRadius: 2,
-                  borderWidth: 3,
-                  transition: 'all 0.3s ease',
-                  '& fieldset': { borderColor: 'rgba(0, 0, 0, 0.2)' },
-                  '&:hover fieldset': { borderColor: 'rgba(0, 0, 0, 0.4)' },
-                  '&.Mui-focused fieldset': { borderColor: '#6366f1', borderWidth: '2px' },
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  borderRadius: 2.5,
+                  transition: 'all 0.25s ease',
+                  '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.18)' },
+                  '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.35)' },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#818cf8',
+                    boxShadow: '0 0 12px rgba(99, 102, 241, 0.35)',
+                  },
                 },
-                '& .MuiInputBase-input': { color: 'var(--text-primary)', fontSize: '16px', fontWeight: 500 },
-                '& .MuiInputLabel-root': { color: 'var(--text-secondary)', fontWeight: 500 },
-                '& .MuiInputLabel-root.Mui-focused': { color: 'var(--brand)' }
-              }} required
+                '& .MuiInputBase-input': {
+                  color: '#ffffff',
+                  fontSize: '0.95rem',
+                  fontWeight: 500,
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  fontWeight: 400,
+                },
+                '& .MuiInputLabel-root.Mui-focused': { color: '#a5b4fc' },
+                '& input:-webkit-autofill': {
+                  WebkitBoxShadow: '0 0 0 1000px rgba(15, 23, 42, 0.95) inset',
+                  WebkitTextFillColor: '#ffffff',
+                  transition: 'background-color 5000s ease-in-out 0s',
+                },
+              }}
+              required
             />
+
             <TextField
-              fullWidth label="Password" type={showPassword ? 'text' : 'password'} variant="outlined" size="small"
-              value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+              fullWidth
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              variant="outlined"
+              size="medium"
+              autoComplete="current-password"
+              value={form.password}
+              onChange={(e) => handleChange('password', e.target.value)}
               InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LockOutlined sx={{ color: 'rgba(255, 255, 255, 0.55)', fontSize: 20 }} />
+                  </InputAdornment>
+                ),
                 endAdornment: (
-                  <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
-                    {showPassword ? <Visibility /> : <VisibilityOff />}
-                  </IconButton>
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      aria-label="Toggle password visibility"
+                      sx={{ color: 'rgba(255, 255, 255, 0.65)', '&:hover': { color: '#ffffff' } }}
+                    >
+                      {showPassword ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+                    </IconButton>
+                  </InputAdornment>
                 ),
               }}
               sx={{
                 mb: 3,
                 '& .MuiOutlinedInput-root': {
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  borderRadius: 2,
-                  borderWidth: 3,
-                  transition: 'all 0.3s ease',
-                  '& fieldset': { borderColor: 'rgba(0, 0, 0, 0.2)' },
-                  '&:hover fieldset': { borderColor: 'rgba(0, 0, 0, 0.4)' },
-                  '&.Mui-focused fieldset': { borderColor: '#6366f1', borderWidth: '2px' },
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  borderRadius: 2.5,
+                  transition: 'all 0.25s ease',
+                  '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.18)' },
+                  '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.35)' },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#818cf8',
+                    boxShadow: '0 0 12px rgba(99, 102, 241, 0.35)',
+                  },
                 },
-                '& .MuiInputBase-input': { color: 'var(--text-primary)', fontSize: '16px', fontWeight: 500 },
-                '& .MuiInputLabel-root': { color: 'var(--text-secondary)', fontWeight: 500 },
-                '& .MuiInputLabel-root.Mui-focused': { color: 'var(--brand)' }
-              }} required
+                '& .MuiInputBase-input': {
+                  color: '#ffffff',
+                  fontSize: '0.95rem',
+                  fontWeight: 500,
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  fontWeight: 400,
+                },
+                '& .MuiInputLabel-root.Mui-focused': { color: '#a5b4fc' },
+                '& input:-webkit-autofill': {
+                  WebkitBoxShadow: '0 0 0 1000px rgba(15, 23, 42, 0.95) inset',
+                  WebkitTextFillColor: '#ffffff',
+                  transition: 'background-color 5000s ease-in-out 0s',
+                },
+              }}
+              required
             />
+
             <Button
-              type="submit" fullWidth variant="contained" size="large" disabled={isLoading}
+              type="submit"
+              fullWidth
+              variant="contained"
+              size="large"
+              disabled={isLoading}
+              startIcon={!isLoading ? <LoginIcon /> : null}
               sx={{
-                py: 1.2,
-                background: 'linear-gradient(135deg, #6366f1, #5a3955ff)',
-                '&:hover': { background: 'linear-gradient(135deg, #818cf8, #0a0db4ff)' },
+                py: 1.3,
+                borderRadius: 2.5,
+                background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)',
+                boxShadow: '0 8px 24px -4px rgba(99, 102, 241, 0.5)',
+                '&:hover': {
+                  background: 'linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%)',
+                  boxShadow: '0 12px 28px -4px rgba(99, 102, 241, 0.65)',
+                },
                 fontWeight: 600,
+                fontSize: '0.98rem',
+                textTransform: 'none',
+                letterSpacing: '0.01em',
               }}
             >
               {isLoading ? <CircularProgress size={22} color="inherit" /> : 'Sign In'}
             </Button>
-          </form>
+          </Box>
 
-          <Typography variant="body2" textAlign="center" fontSize={16} mt={1.5} color="var(--text-secondary)">
-            No account?{' '}
-            <Link to="/register" style={{ fontSize: "18px", color: '#2033e0ff', textDecoration: 'none', fontWeight: 500 }}>
-              Register here
-            </Link>
-          </Typography>
+          {/* Links */}
+          <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid rgba(255, 255, 255, 0.1)', textAlign: 'center' }}>
+            <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+              Don&apos;t have an account?{' '}
+              <Link
+                to="/register"
+                style={{
+                  color: '#818cf8',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                  marginLeft: 4,
+                }}
+              >
+                Register here
+              </Link>
+            </Typography>
 
-          <Typography variant="body2" textAlign="center" fontSize={16} mt={1.5} color="var(--text-secondary)">
-            Forgot Password?{' '}
-            <Link to="/resetpassword" style={{ fontSize: "18px", color: '#2033e0ff', textDecoration: 'none', fontWeight: 500 }}>
-              Reset Password
-            </Link>
-          </Typography>
+            <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)', mt: 1 }}>
+              Forgot password?{' '}
+              <Link
+                to="/resetpassword"
+                style={{
+                  color: '#a5b4fc',
+                  textDecoration: 'none',
+                  fontWeight: 500,
+                  marginLeft: 4,
+                }}
+              >
+                Reset it here
+              </Link>
+            </Typography>
+          </Box>
         </Paper>
       </motion.div>
-    </Box >
+    </Box>
   );
 }
