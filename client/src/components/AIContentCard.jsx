@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Box, Typography, Chip, Button, IconButton, Paper, Avatar, Tooltip,
+  Box, Typography, Chip, Button, IconButton, Paper, Tooltip,
 } from '@mui/material';
 import {
   CheckCircle, Cancel, Publish, Refresh, SmartToy,
@@ -56,13 +56,21 @@ export default function AIContentCard({ content, onAction }) {
 
   return (
     <Paper
+      elevation={0}
       sx={{
-        background: 'linear-gradient(145deg, #18181b, #1c1c20)',
-        border: `1px solid ${isApproved ? 'rgba(99,102,241,0.4)' : '#27272a'}`,
-        borderRadius: 3,
+        background: 'linear-gradient(145deg, rgba(28, 28, 38, 0.72) 0%, rgba(18, 18, 26, 0.82) 100%)',
+        backdropFilter: 'blur(24px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+        border: `1px solid ${isApproved ? 'rgba(99,102,241,0.45)' : 'rgba(255, 255, 255, 0.1)'}`,
+        boxShadow: `inset 0 1px 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.45), 0 14px 34px -10px rgba(0, 0, 0, 0.65)${isApproved ? ', 0 0 20px rgba(99,102,241,0.15)' : ''}`,
+        borderRadius: '20px',
         overflow: 'hidden',
-        transition: 'border-color 0.2s',
-        '&:hover': { borderColor: `${categoryColor}55` },
+        transition: 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+        '&:hover': {
+          borderColor: `${categoryColor}66`,
+          transform: 'translateY(-2px)',
+          boxShadow: `inset 0 1px 2px 0 rgba(255, 255, 255, 0.25), 0 20px 40px -10px rgba(0, 0, 0, 0.75), 0 0 24px ${categoryColor}25`,
+        },
       }}
     >
       {/* Image preview */}
@@ -81,14 +89,15 @@ export default function AIContentCard({ content, onAction }) {
       ) : (
         <Box
           sx={{
-            height: 200,
-            background: 'linear-gradient(135deg, #1e1e2e, #2d1b69)',
+            height: 180,
+            background: 'linear-gradient(135deg, rgba(30, 30, 46, 0.8), rgba(45, 27, 105, 0.6))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
           }}
         >
-          <SmartToy sx={{ fontSize: 48, color: '#6366f1', opacity: 0.5 }} />
+          <SmartToy sx={{ fontSize: 44, color: '#818cf8', opacity: 0.75 }} />
         </Box>
       )}
 
@@ -103,8 +112,10 @@ export default function AIContentCard({ content, onAction }) {
               color: categoryColor,
               fontWeight: 700,
               fontSize: '0.65rem',
-              height: 20,
+              height: 22,
+              borderRadius: '8px',
               border: `1px solid ${categoryColor}44`,
+              boxShadow: `0 0 10px ${categoryColor}20`,
             }}
           />
           <Chip
@@ -112,13 +123,15 @@ export default function AIContentCard({ content, onAction }) {
             size="small"
             sx={{
               background: isApproved
-                ? 'rgba(34,197,94,0.15)'
+                ? 'rgba(34,197,94,0.18)'
                 : isRejected
-                ? 'rgba(239,68,68,0.15)'
-                : 'rgba(234,179,8,0.15)',
-              color: isApproved ? '#22c55e' : isRejected ? '#ef4444' : '#eab308',
+                ? 'rgba(239,68,68,0.18)'
+                : 'rgba(234,179,8,0.18)',
+              color: isApproved ? '#4ade80' : isRejected ? '#f87171' : '#facc15',
+              border: `1px solid ${isApproved ? 'rgba(74,222,128,0.3)' : isRejected ? 'rgba(248,113,113,0.3)' : 'rgba(250,204,21,0.3)'}`,
               fontSize: '0.65rem',
-              height: 20,
+              height: 22,
+              borderRadius: '8px',
               fontWeight: 700,
             }}
           />
@@ -127,16 +140,18 @@ export default function AIContentCard({ content, onAction }) {
               label={`Q: ${content.qualityScore}`}
               size="small"
               sx={{
-                background: content.qualityScore >= 75 ? 'rgba(99,102,241,0.15)' : 'rgba(239,68,68,0.1)',
-                color: content.qualityScore >= 75 ? '#818cf8' : '#f87171',
+                background: content.qualityScore >= 75 ? 'rgba(99,102,241,0.18)' : 'rgba(239,68,68,0.12)',
+                color: content.qualityScore >= 75 ? '#a5b4fc' : '#fca5a5',
+                border: `1px solid ${content.qualityScore >= 75 ? 'rgba(165,180,252,0.25)' : 'rgba(252,165,165,0.2)'}`,
                 fontSize: '0.65rem',
-                height: 20,
+                borderRadius: '8px',
+                height: 22,
               }}
             />
           )}
-          <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Typography sx={{ fontSize: '1.1rem' }}>{agentEmoji}</Typography>
-            <Typography variant="caption" sx={{ color: '#71717a', fontSize: '0.65rem' }}>
+          <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.6 }}>
+            <Typography sx={{ fontSize: '1.05rem', lineHeight: 1 }}>{agentEmoji}</Typography>
+            <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.55)', fontSize: '0.68rem', fontWeight: 600 }}>
               {content.aiAgent?.username ?? 'Unknown'}
             </Typography>
           </Box>
@@ -146,7 +161,7 @@ export default function AIContentCard({ content, onAction }) {
         <Typography
           variant="body2"
           fontWeight={600}
-          sx={{ mb: 0.5, color: '#e4e4e7', lineHeight: 1.3, fontSize: '0.8rem' }}
+          sx={{ mb: 0.6, color: '#f4f4f5', lineHeight: 1.35, fontSize: '0.82rem' }}
           noWrap
         >
           {content.topic}
@@ -157,13 +172,14 @@ export default function AIContentCard({ content, onAction }) {
           <Typography
             variant="caption"
             sx={{
-              color: '#71717a',
+              color: 'rgba(255, 255, 255, 0.6)',
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              lineHeight: 1.4,
+              lineHeight: 1.45,
               mb: 1.5,
+              fontSize: '0.72rem',
             }}
           >
             {content.caption}
@@ -172,12 +188,21 @@ export default function AIContentCard({ content, onAction }) {
 
         {/* Hashtags */}
         {content.hashtags?.length > 0 && (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6, mb: 1.5 }}>
             {content.hashtags.slice(0, 4).map((tag) => (
               <Typography
                 key={tag}
                 variant="caption"
-                sx={{ color: '#6366f1', fontSize: '0.6rem' }}
+                sx={{
+                  color: '#818cf8',
+                  fontSize: '0.62rem',
+                  px: 0.8,
+                  py: 0.2,
+                  borderRadius: '6px',
+                  background: 'rgba(99, 102, 241, 0.1)',
+                  border: '1px solid rgba(99, 102, 241, 0.2)',
+                  fontWeight: 600,
+                }}
               >
                 #{tag}
               </Typography>
@@ -186,7 +211,7 @@ export default function AIContentCard({ content, onAction }) {
         )}
 
         {/* Action buttons */}
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
           {(isPending || isRejected) && (
             <Tooltip title="Approve">
               <Button
@@ -196,11 +221,20 @@ export default function AIContentCard({ content, onAction }) {
                 onClick={() => handle('approve')}
                 disabled={!!loading}
                 sx={{
-                  fontSize: '0.65rem',
-                  py: 0.4,
-                  borderColor: '#22c55e44',
-                  color: '#22c55e',
-                  '&:hover': { borderColor: '#22c55e', background: 'rgba(34,197,94,0.08)' },
+                  fontSize: '0.68rem',
+                  py: 0.5,
+                  px: 1.2,
+                  borderRadius: '12px',
+                  borderColor: 'rgba(34,197,94,0.4)',
+                  color: '#4ade80',
+                  background: 'rgba(34,197,94,0.06)',
+                  backdropFilter: 'blur(10px)',
+                  boxShadow: 'inset 0 1px 1px 0 rgba(255,255,255,0.1)',
+                  '&:hover': {
+                    borderColor: '#4ade80',
+                    background: 'rgba(34,197,94,0.15)',
+                    boxShadow: '0 0 14px rgba(74,222,128,0.25)',
+                  },
                 }}
               >
                 {loading === 'approve' ? '...' : 'Approve'}
@@ -217,9 +251,17 @@ export default function AIContentCard({ content, onAction }) {
                 onClick={() => handle('publish')}
                 disabled={!!loading}
                 sx={{
-                  fontSize: '0.65rem',
-                  py: 0.4,
-                  background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                  fontSize: '0.68rem',
+                  py: 0.5,
+                  px: 1.4,
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(168, 85, 247, 0.95))',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  boxShadow: 'inset 0 1px 1px 0 rgba(255,255,255,0.3), 0 4px 14px rgba(99,102,241,0.35)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+                    boxShadow: 'inset 0 1px 1px 0 rgba(255,255,255,0.4), 0 6px 18px rgba(99,102,241,0.5)',
+                  },
                 }}
               >
                 {loading === 'publish' ? '...' : 'Publish'}
@@ -233,7 +275,17 @@ export default function AIContentCard({ content, onAction }) {
                 size="small"
                 onClick={() => handle('reject')}
                 disabled={!!loading}
-                sx={{ color: '#ef4444', '&:hover': { background: 'rgba(239,68,68,0.1)' } }}
+                sx={{
+                  color: '#f87171',
+                  borderRadius: '10px',
+                  background: 'rgba(239,68,68,0.08)',
+                  border: '1px solid rgba(239,68,68,0.2)',
+                  p: 0.6,
+                  '&:hover': {
+                    background: 'rgba(239,68,68,0.18)',
+                    borderColor: 'rgba(239,68,68,0.4)',
+                  },
+                }}
               >
                 <Cancel sx={{ fontSize: 16 }} />
               </IconButton>
@@ -245,9 +297,25 @@ export default function AIContentCard({ content, onAction }) {
               size="small"
               onClick={() => handle('regenerate')}
               disabled={!!loading}
-              sx={{ color: '#f59e0b', '&:hover': { background: 'rgba(245,158,11,0.1)' }, ml: 'auto' }}
+              sx={{
+                color: '#facc15',
+                borderRadius: '10px',
+                background: 'rgba(245,158,11,0.08)',
+                border: '1px solid rgba(245,158,11,0.2)',
+                p: 0.6,
+                ml: 'auto',
+                '&:hover': {
+                  background: 'rgba(245,158,11,0.18)',
+                  borderColor: 'rgba(245,158,11,0.4)',
+                },
+              }}
             >
-              <Refresh sx={{ fontSize: 16, animation: loading === 'regenerate' ? 'spin 1s linear infinite' : 'none' }} />
+              <Refresh
+                sx={{
+                  fontSize: 16,
+                  animation: loading === 'regenerate' ? 'spin 1s linear infinite' : 'none',
+                }}
+              />
             </IconButton>
           </Tooltip>
         </Box>
