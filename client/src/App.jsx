@@ -8,8 +8,8 @@ import ChatPage from './pages/ChatPage';
 import AdminPage from './pages/AdminPage';
 import FeedPage from './pages/FeedPage';
 import MaintenancePage from './pages/MaintenancePage';
-import { CircularProgress, Box } from '@mui/material';
 import ResetPassword from './pages/ResetPassword';
+import { useThemeStore } from './store/themeStore';
 
 function ProtectedRoute({ children, minRank = 0 }) {
   const { user, accessToken } = useAuthStore();
@@ -23,8 +23,6 @@ function AuthRoute({ children }) {
   if (accessToken) return <Navigate to="/chat" replace />;
   return children;
 }
-
-import { useThemeStore } from './store/themeStore';
 
 export default function App() {
   const { hydrate, maintenanceMode, user } = useAuthStore();
@@ -41,7 +39,8 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const authPaths = ['/login', '/register', '/resetpassword', '/ResetPassword'];
+  const isAuthPage = authPaths.includes(location.pathname);
 
   if (maintenanceMode && (!user || user.rank < 8) && !isAuthPage) {
     return <MaintenancePage />;
@@ -52,28 +51,54 @@ export default function App() {
       <Route path="/" element={<Navigate to="/chat" replace />} />
       <Route
         path="/login"
-        element={<AuthRoute><LoginPage /></AuthRoute>}
+        element={
+          <AuthRoute>
+            <LoginPage />
+          </AuthRoute>
+        }
       />
       <Route
         path="/register"
-        element={<AuthRoute><RegisterPage /></AuthRoute>}
+        element={
+          <AuthRoute>
+            <RegisterPage />
+          </AuthRoute>
+        }
       />
       <Route
+        path="/resetpassword"
+        element={
+          <AuthRoute>
+            <ResetPassword />
+          </AuthRoute>
+        }
+      />
+      <Route path="/ResetPassword" element={<Navigate to="/resetpassword" replace />} />
+      <Route
         path="/chat"
-        element={<ProtectedRoute><ChatPage /></ProtectedRoute>}
+        element={
+          <ProtectedRoute>
+            <ChatPage />
+          </ProtectedRoute>
+        }
       />
       <Route
         path="/feed"
-        element={<ProtectedRoute><FeedPage /></ProtectedRoute>}
+        element={
+          <ProtectedRoute>
+            <FeedPage />
+          </ProtectedRoute>
+        }
       />
       <Route
         path="/admin"
-        element={<ProtectedRoute minRank={8}><AdminPage /></ProtectedRoute>}
+        element={
+          <ProtectedRoute minRank={8}>
+            <AdminPage />
+          </ProtectedRoute>
+        }
       />
       <Route path="*" element={<Navigate to="/chat" replace />} />
-
-      <Route path="/ResetPassword" element={<ResetPassword />} />
-
     </Routes>
   );
 }
