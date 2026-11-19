@@ -5,7 +5,7 @@ import {
   Box, List, ListItemButton, ListItemText,
   Avatar, Typography, TextField, IconButton, Badge, Chip, Tooltip,
   Divider, CircularProgress, Button, Tabs, Tab,
-  Menu, MenuItem, Popover,
+  Menu, MenuItem, Popover, Drawer,
 } from '@mui/material';
 import { HugeiconsIcon } from '@hugeicons/react';
 import * as HugeIcons from '@hugeicons/core-free-icons';
@@ -42,6 +42,7 @@ const Book01Icon = (p) => <IconWrapper icon={HugeIcons.Book01Icon} {...p} />;
 const HelpCircleIcon = (p) => <IconWrapper icon={HugeIcons.HelpCircleIcon} {...p} />;
 const NewsIcon = (p) => <IconWrapper icon={HugeIcons.News01Icon} {...p} />;
 const ArrowUp01Icon = (p) => <IconWrapper icon={HugeIcons.ArrowUp01Icon} {...p} />;
+const Menu01Icon = (p) => <IconWrapper icon={HugeIcons.Menu01Icon} {...p} />;
 import FeedPage from './FeedPage';
 import ScrollPage from './ScrollPage';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -83,7 +84,7 @@ function StatusDot({ status }) {
 }
 
 // ─── Room List ──────────────────────────────────────────────────────────────────
-function RoomList({ onJoin, onCreateRoom }) {
+function RoomList({ onJoin, onCreateRoom, isCompact }) {
   const [rooms, setRooms] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -109,10 +110,12 @@ function RoomList({ onJoin, onCreateRoom }) {
 
   return (
     <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 1 }}>
-          ROOMS
-        </Typography>
+      <Box sx={{ px: isCompact ? 1 : 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: isCompact ? 'center' : 'space-between', flexDirection: isCompact ? 'column' : 'row', gap: isCompact ? 1 : 0 }}>
+        {!isCompact && (
+          <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 1 }}>
+            ROOMS
+          </Typography>
+        )}
         <Tooltip title="Create Room">
           <motion.div whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }}>
             <IconButton
@@ -130,13 +133,27 @@ function RoomList({ onJoin, onCreateRoom }) {
       </Box>
 
       {/* Room Search Box */}
-      <Box sx={{ px: 2, mb: 1 }}>
-        <TextField
-          fullWidth size="small" placeholder="Search rooms..."
-          value={search} onChange={(e) => setSearch(e.target.value)}
-          sx={{ '& .MuiOutlinedInput-root': { borderRadius: 5, background: 'var(--bg-700)', fontSize: '0.85rem', color: 'var(--text-primary)', '& fieldset': { border: 'none' } }, '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 } }}
-        />
-      </Box>
+      {!isCompact && (
+        <Box sx={{ px: 2, mb: 1 }}>
+          <TextField
+            fullWidth size="small" placeholder="Search rooms..."
+            value={search} onChange={(e) => setSearch(e.target.value)}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2.5,
+                background: 'rgba(255, 255, 255, 0.07)',
+                backdropFilter: 'blur(12px)',
+                fontSize: '0.85rem',
+                color: '#ffffff',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                '& fieldset': { border: 'none' },
+                '&.Mui-focused': { border: '1px solid #818cf8', boxShadow: '0 0 12px rgba(99, 102, 241, 0.35)' }
+              },
+              '& .MuiInputBase-input::placeholder': { color: 'rgba(255, 255, 255, 0.5)', opacity: 1 }
+            }}
+          />
+        </Box>
+      )}
 
       <Box sx={{ flex: 1, overflowY: 'auto' }}>
         {loading ? (
@@ -151,23 +168,39 @@ function RoomList({ onJoin, onCreateRoom }) {
                 selected={currentRoom?._id === room._id}
                 onClick={() => onJoin(room)}
                 sx={{
-                  mx: 1, borderRadius: 1.5, mb: 0.2,
-                  '&.Mui-selected': { background: 'var(--bg-700)', '&:hover': { background: 'var(--bg-600)' } },
-                  '&:hover': { background: 'var(--bg-700)' },
+                  mx: 1, borderRadius: 2, mb: 0.4,
+                  justifyContent: isCompact ? 'center' : 'flex-start',
+                  px: isCompact ? 1 : 1.8, py: 0.8,
+                  transition: 'all 0.2s',
+                  '&.Mui-selected': {
+                    background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.18) 100%)',
+                    border: '1px solid rgba(99, 102, 241, 0.4)',
+                    boxShadow: '0 2px 10px rgba(99, 102, 241, 0.25)',
+                    '&:hover': { background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.32) 0%, rgba(139, 92, 246, 0.24) 100%)' }
+                  },
+                  '&:hover': { background: 'rgba(255, 255, 255, 0.08)' },
                 }}
               >
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400}>
-                        # {room.name}
-                      </Typography>
-                      {room.hasPassword && <LockPasswordIcon size={12} style={{ color: 'var(--text-secondary)' }} />}
-                    </Box>
-                  }
-                  secondary={room.description || undefined}
-                  secondaryTypographyProps={{ noWrap: true, fontSize: '0.7rem' }}
-                />
+                {!isCompact ? (
+                  <ListItemText
+                    primary={
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Typography variant="body2" fontWeight={currentRoom?._id === room._id ? 600 : 400} noWrap>
+                          # {room.name}
+                        </Typography>
+                        {room.hasPassword && <LockPasswordIcon size={12} style={{ color: 'var(--text-secondary)' }} />}
+                      </Box>
+                    }
+                    secondary={room.description || undefined}
+                    secondaryTypographyProps={{ noWrap: true, fontSize: '0.7rem' }}
+                  />
+                ) : (
+                  <Tooltip title={`# ${room.name}`} placement="right">
+                    <Typography variant="body2" fontWeight={700} sx={{ color: 'var(--text-primary)', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 1, background: 'var(--bg-600)' }}>
+                      {room.name.slice(0, 1).toUpperCase()}
+                    </Typography>
+                  </Tooltip>
+                )}
               </ListItemButton>
             ))}
           </List>
@@ -178,7 +211,7 @@ function RoomList({ onJoin, onCreateRoom }) {
 }
 
 // ─── Friends Panel ─────────────────────────────────────────────────────────────
-function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread, unreadCount }) {
+function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread, unreadCount, isCompact, onCloseMobile }) {
   const [friends, setFriends] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -203,24 +236,49 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
 
   return (
     <Box sx={{
-      width: { xs: 190, md: 260 }, flexShrink: 0,
-      display: { xs: 'none', lg: 'flex' }, flexDirection: 'column',
-      pt: 2, pb: 0, background: 'transparent',
+      width: isCompact ? 72 : 260, flexShrink: 0,
+      display: 'flex', flexDirection: 'column', height: '100%',
+      pt: 2, pb: 0,
+      background: 'rgba(10, 14, 28, 0.75)',
+      backdropFilter: 'blur(28px) saturate(190%)',
+      borderLeft: '1px solid rgba(255, 255, 255, 0.12)',
+      transition: 'width 0.3s ease', overflow: 'hidden'
     }}>
       {/* Header */}
-      <Box sx={{ px: 2, pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <UserAdd01Icon size={16} style={{ color: 'var(--brand)' }} />
-        <Typography variant="body2" fontWeight={700} color="var(--text-primary)">Friends</Typography>
+      <Box sx={{ px: isCompact ? 0 : 2, pb: 1, display: 'flex', alignItems: 'center', justifyContent: isCompact ? 'center' : 'space-between' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: isCompact ? 'center' : 'flex-start', width: '100%' }}>
+          <UserAdd01Icon size={17} style={{ color: 'var(--brand)' }} />
+          {!isCompact && <Typography variant="body2" fontWeight={700} color="var(--text-primary)">Friends</Typography>}
+        </Box>
+        {onCloseMobile && (
+          <IconButton size="small" onClick={onCloseMobile} sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+            <Cancel01Icon size={16} />
+          </IconButton>
+        )}
       </Box>
 
       {/* Search box for friends */}
-      <Box sx={{ px: 2, mb: 1.5 }}>
-        <TextField
-          fullWidth size="small" placeholder="Search friends..."
-          value={search} onChange={(e) => setSearch(e.target.value)}
-          sx={{ '& .MuiOutlinedInput-root': { borderRadius: 5, background: 'var(--bg-700)', fontSize: '0.85rem', color: 'var(--text-primary)', '& fieldset': { border: 'none' } }, '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 } }}
-        />
-      </Box>
+      {!isCompact && (
+        <Box sx={{ px: 2, mb: 1.5 }}>
+          <TextField
+            fullWidth size="small" placeholder="Search friends..."
+            value={search} onChange={(e) => setSearch(e.target.value)}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2.5,
+                background: 'rgba(255, 255, 255, 0.07)',
+                backdropFilter: 'blur(12px)',
+                fontSize: '0.85rem',
+                color: '#ffffff',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                '& fieldset': { border: 'none' },
+                '&.Mui-focused': { border: '1px solid #818cf8', boxShadow: '0 0 12px rgba(99, 102, 241, 0.35)' }
+              },
+              '& .MuiInputBase-input::placeholder': { color: 'rgba(255, 255, 255, 0.5)', opacity: 1 }
+            }}
+          />
+        </Box>
+      )}
 
       {/* Friends list */}
       <Box sx={{ flex: 1, overflowY: 'auto', pb: 1 }}>
@@ -239,18 +297,21 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
               <motion.div key={f._id} whileHover={{ x: 2 }}>
                 <Box
                   onClick={(e) => handleFriendClick(e, f)}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 0.8, cursor: 'pointer', borderRadius: 1.5, mx: 0.5, transition: 'all 0.15s', '&:hover': { background: 'var(--bg-700)' } }}
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: isCompact ? 'center' : 'flex-start', gap: 1.5, px: isCompact ? 0 : 1.5, py: 0.8, cursor: 'pointer', borderRadius: 1.5, mx: 0.5, transition: 'all 0.15s', '&:hover': { background: 'var(--bg-700)' } }}
                 >
-                  <Avatar src={f.avatar ? getMediaUrl(f.avatar) : undefined}
-                    sx={{ width: 32, height: 32, fontSize: 13, border: `2px solid ${info.color}44` }}>
-                    {f.username?.[0]?.toUpperCase()}
-                  </Avatar>
-                  <Box minWidth={0}>
-                    <Typography variant="caption" noWrap sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 600, color: info.color, fontSize: '0.78rem' }}>
-                      <RankBadge rank={f.rank} size={18} /> {f.username}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.63rem' }}></Typography>
-                  </Box>
+                  <Tooltip title={isCompact ? f.username : ''} placement="left">
+                    <Avatar src={f.avatar ? getMediaUrl(f.avatar) : undefined}
+                      sx={{ width: 32, height: 32, fontSize: 13, border: `2px solid ${info.color}44` }}>
+                      {f.username?.[0]?.toUpperCase()}
+                    </Avatar>
+                  </Tooltip>
+                  {!isCompact && (
+                    <Box minWidth={0}>
+                      <Typography variant="caption" noWrap sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 600, color: info.color, fontSize: '0.78rem' }}>
+                        <RankBadge rank={f.rank} size={18} /> {f.username}
+                      </Typography>
+                    </Box>
+                  )}
                 </Box>
               </motion.div>
             );
@@ -284,73 +345,85 @@ function FriendsPanel({ onUserClick, onOpenDm, onOpenNotif, onOpenWall, dmUnread
       </Popover>
 
       {/* Action Buttons pinned at bottom */}
-      <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1, borderTop: '1px solid var(--border)' }}>
+      <Box sx={{ p: isCompact ? 0.8 : 1.5, display: 'flex', flexDirection: 'column', gap: 1, borderTop: '1px solid var(--border)' }}>
         {(user?.rank >= 8) && (
+          <Tooltip title={isCompact ? 'Admin Panel' : ''} placement="left">
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+              <Button
+                fullWidth onClick={() => navigate('/admin')}
+                sx={{
+                  justifyContent: isCompact ? 'center' : 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: isCompact ? 0 : 1.5, minWidth: isCompact ? '40px' : 'auto',
+                  background: 'linear-gradient(45deg, #f43f5e, #e11d48)', color: '#fff',
+                  border: '1px solid transparent', transition: 'all 0.2s',
+                  '&:hover': { background: 'linear-gradient(45deg, #e11d48, #be123c)' }
+                }}
+              >
+                <Shield01Icon size={20} style={{ marginRight: isCompact ? 0 : 10, flexShrink: 0 }} />
+                {!isCompact && <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Admin Panel</Box>}
+              </Button>
+            </motion.div>
+          </Tooltip>
+        )}
+        <Tooltip title={isCompact ? 'Messages' : ''} placement="left">
           <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
             <Button
-              fullWidth onClick={() => navigate('/admin')}
+              fullWidth onClick={(e) => onOpenDm && onOpenDm(e)}
               sx={{
-                justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
-                background: 'linear-gradient(45deg, #f43f5e, #e11d48)', color: '#fff',
-                border: '1px solid transparent', transition: 'all 0.2s',
-                '&:hover': { background: 'linear-gradient(45deg, #e11d48, #be123c)' }
+                justifyContent: isCompact ? 'center' : 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: isCompact ? 0 : 1.5, minWidth: isCompact ? '40px' : 'auto',
+                background: dmUnread > 0 ? 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.1))' : 'var(--bg-700)',
+                color: dmUnread > 0 ? '#818cf8' : 'var(--text-secondary)',
+                border: dmUnread > 0 ? '1px solid rgba(99,102,241,0.35)' : '1px solid transparent',
+                transition: 'all 0.2s',
+                '&:hover': { background: 'linear-gradient(135deg, rgba(99,102,241,0.28), rgba(79,70,229,0.18))', color: '#818cf8' },
               }}
             >
-              <Shield01Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
-              <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Admin Panel</Box>
+              <Badge badgeContent={isCompact ? dmUnread : 0} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }}>
+                <Message01Icon size={20} style={{ marginRight: isCompact ? 0 : 10, flexShrink: 0 }} />
+              </Badge>
+              {!isCompact && <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Messages</Box>}
+              {(!isCompact && dmUnread > 0) && <Badge badgeContent={dmUnread} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
             </Button>
           </motion.div>
-        )}
-        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-          <Button
-            fullWidth onClick={(e) => onOpenDm && onOpenDm(e)}
-            sx={{
-              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
-              background: dmUnread > 0 ? 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.1))' : 'var(--bg-700)',
-              color: dmUnread > 0 ? '#818cf8' : 'var(--text-secondary)',
-              border: dmUnread > 0 ? '1px solid rgba(99,102,241,0.35)' : '1px solid transparent',
-              transition: 'all 0.2s',
-              '&:hover': { background: 'linear-gradient(135deg, rgba(99,102,241,0.28), rgba(79,70,229,0.18))', color: '#818cf8' },
-            }}
-          >
-            <Message01Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
-            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Messages</Box>
-            {dmUnread > 0 && <Badge badgeContent={dmUnread} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
-          </Button>
-        </motion.div>
-        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-          <Button
-            fullWidth onClick={(e) => onOpenNotif && onOpenNotif(e)}
-            sx={{
-              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
-              background: unreadCount > 0 ? 'linear-gradient(135deg, rgba(167,139,250,0.2), rgba(139,92,246,0.1))' : 'var(--bg-700)',
-              color: unreadCount > 0 ? '#a78bfa' : 'var(--text-secondary)',
-              border: unreadCount > 0 ? '1px solid rgba(167,139,250,0.35)' : '1px solid transparent',
-              transition: 'all 0.2s',
-              '&:hover': { background: 'linear-gradient(135deg, rgba(167,139,250,0.28), rgba(139,92,246,0.18))', color: '#a78bfa' },
-            }}
-          >
-            <Notification03Icon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
-            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Notifications</Box>
-            {unreadCount > 0 && <Badge badgeContent={unreadCount} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
-          </Button>
-        </motion.div>
-        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-          <Button
-            fullWidth onClick={onOpenWall}
-            sx={{
-              justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: 1.5,
-              background: 'var(--bg-700)',
-              color: 'var(--text-secondary)',
-              border: '1px solid transparent',
-              transition: 'all 0.2s',
-              '&:hover': { background: 'var(--bg-600)', color: 'var(--text-primary)' },
-            }}
-          >
-            <NewsIcon size={20} style={{ marginRight: 10, flexShrink: 0 }} />
-            <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Friends Wall</Box>
-          </Button>
-        </motion.div>
+        </Tooltip>
+        <Tooltip title={isCompact ? 'Notifications' : ''} placement="left">
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+            <Button
+              fullWidth onClick={(e) => onOpenNotif && onOpenNotif(e)}
+              sx={{
+                justifyContent: isCompact ? 'center' : 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: isCompact ? 0 : 1.5, minWidth: isCompact ? '40px' : 'auto',
+                background: unreadCount > 0 ? 'linear-gradient(135deg, rgba(167,139,250,0.2), rgba(139,92,246,0.1))' : 'var(--bg-700)',
+                color: unreadCount > 0 ? '#a78bfa' : 'var(--text-secondary)',
+                border: unreadCount > 0 ? '1px solid rgba(167,139,250,0.35)' : '1px solid transparent',
+                transition: 'all 0.2s',
+                '&:hover': { background: 'linear-gradient(135deg, rgba(167,139,250,0.28), rgba(139,92,246,0.18))', color: '#a78bfa' },
+              }}
+            >
+              <Badge badgeContent={isCompact ? unreadCount : 0} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }}>
+                <Notification03Icon size={20} style={{ marginRight: isCompact ? 0 : 10, flexShrink: 0 }} />
+              </Badge>
+              {!isCompact && <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Notifications</Box>}
+              {(!isCompact && unreadCount > 0) && <Badge badgeContent={unreadCount} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem' } }} />}
+            </Button>
+          </motion.div>
+        </Tooltip>
+        <Tooltip title={isCompact ? 'Friends Wall' : ''} placement="left">
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+            <Button
+              fullWidth onClick={onOpenWall}
+              sx={{
+                justifyContent: isCompact ? 'center' : 'flex-start', textTransform: 'none', fontWeight: 600, borderRadius: 2, py: 1.1, px: isCompact ? 0 : 1.5, minWidth: isCompact ? '40px' : 'auto',
+                background: 'var(--bg-700)',
+                color: 'var(--text-secondary)',
+                border: '1px solid transparent',
+                transition: 'all 0.2s',
+                '&:hover': { background: 'var(--bg-600)', color: 'var(--text-primary)' },
+              }}
+            >
+              <NewsIcon size={20} style={{ marginRight: isCompact ? 0 : 10, flexShrink: 0 }} />
+              {!isCompact && <Box sx={{ flex: 1, textAlign: 'left', fontSize: '0.85rem' }}>Friends Wall</Box>}
+            </Button>
+          </motion.div>
+        </Tooltip>
       </Box>
     </Box>
   );
@@ -382,7 +455,8 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
     <Box
       sx={{
         position: 'fixed', inset: 0, zIndex: 1300, display: 'flex',
-        alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)',
+        alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.65)',
+        backdropFilter: 'blur(10px)', p: 2
       }}
       onClick={onClose}
     >
@@ -391,23 +465,40 @@ function CreateRoomDialog({ open, onClose, onCreated }) {
         component="form"
         onSubmit={handleSubmit}
         sx={{
-          background: 'var(--bg-800)', border: '1px solid var(--border)', borderRadius: 2,
-          p: 3, width: '100%', maxWidth: 400,
+          background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(15, 23, 42, 0.85) 60%)',
+          backdropFilter: 'blur(30px) saturate(200%)',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          borderRadius: 3.5,
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+          p: { xs: 2.5, sm: 3.5 }, width: '100%', maxWidth: 420,
         }}
       >
-        <Typography variant="h6" fontWeight={700} mb={2}>Create Room</Typography>
-        <TextField fullWidth label="Room Name" size="small" required sx={{ mb: 2 }}
-          value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <TextField fullWidth label="Description" size="small" sx={{ mb: 2 }}
-          value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        <TextField fullWidth label="Password (optional)" type="password" size="small" sx={{ mb: 2 }}
-          value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-          <Button fullWidth variant="outlined" onClick={onClose} sx={{ borderColor: 'var(--bg-600)', color: 'text.secondary' }}>
+        <Typography variant="h6" fontWeight={700} mb={2} sx={{ color: '#ffffff', letterSpacing: '-0.02em' }}>
+          Create New Room
+        </Typography>
+        <TextField
+          fullWidth label="Room Name" size="small" required sx={{ mb: 2, '& .MuiOutlinedInput-root': { borderRadius: 2.5, background: 'rgba(255, 255, 255, 0.07)', border: '1px solid rgba(255, 255, 255, 0.12)', color: '#fff', '& fieldset': { border: 'none' } } }}
+          value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <TextField
+          fullWidth label="Description" size="small" sx={{ mb: 2, '& .MuiOutlinedInput-root': { borderRadius: 2.5, background: 'rgba(255, 255, 255, 0.07)', border: '1px solid rgba(255, 255, 255, 0.12)', color: '#fff', '& fieldset': { border: 'none' } } }}
+          value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+        />
+        <TextField
+          fullWidth label="Password (optional)" type="password" size="small" sx={{ mb: 2.5, '& .MuiOutlinedInput-root': { borderRadius: 2.5, background: 'rgba(255, 255, 255, 0.07)', border: '1px solid rgba(255, 255, 255, 0.12)', color: '#fff', '& fieldset': { border: 'none' } } }}
+          value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+        <Box sx={{ display: 'flex', gap: 1.5 }}>
+          <Button fullWidth variant="outlined" onClick={onClose} sx={{ borderRadius: 2, borderColor: 'rgba(255, 255, 255, 0.18)', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'none', '&:hover': { background: 'rgba(255, 255, 255, 0.08)' } }}>
             Cancel
           </Button>
           <Button type="submit" fullWidth variant="contained" disabled={loading}
-            sx={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}>
+            sx={{
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+              boxShadow: '0 4px 16px rgba(99, 102, 241, 0.4)',
+              textTransform: 'none', fontWeight: 600
+            }}>
             {loading ? <CircularProgress size={18} color="inherit" /> : 'Create'}
           </Button>
         </Box>
@@ -673,6 +764,9 @@ export default function ChatPage() {
   const [notifAnchor, setNotifAnchor] = useState(null);
   const [dmAnchor, setDmAnchor] = useState(null);
   const [activeTab, setActiveTab] = useState('home');
+  const [isCompact, setIsCompact] = useState(false);
+  const [mobileLeftOpen, setMobileLeftOpen] = useState(false);
+  const [mobileRightOpen, setMobileRightOpen] = useState(false);
 
   // Modals state
   const [profileOpen, setProfileOpen] = useState(false);
@@ -731,30 +825,36 @@ export default function ChatPage() {
     await logout();
   };
 
-  return (
-    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-900)' }}>
-
-      {/* ── Left Sidebar ──────────────────────────────────────────────────── */}
-      <Box sx={{
-        width: { xs: 72, md: 260 }, flexShrink: 0,
-        background: 'var(--bg-800)', borderRight: '1px solid var(--border)',
-        display: 'flex', flexDirection: 'column', pt: 1.5,
-      }}>
-        {/* User Box with Greeting */}
-        <Box
-          onClick={(e) => setUserMenuAnchor(e.currentTarget)}
-          sx={{
-            display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.5,
-            px: 2, py: 1.2, mx: 1, mb: 0.5, borderRadius: 2, cursor: 'pointer',
-            background: 'var(--bg-700)',
-            '&:hover': { background: 'var(--bg-600)' },
-            transition: 'background 0.2s',
-          }}
-        >
+  const renderSidebarContent = (compactMode, closeMobile) => (
+    <Box sx={{
+      width: compactMode ? 72 : 260, flexShrink: 0, height: '100%',
+      background: 'rgba(10, 14, 28, 0.78)',
+      backdropFilter: 'blur(28px) saturate(190%)',
+      borderRight: '1px solid rgba(255, 255, 255, 0.12)',
+      display: 'flex', flexDirection: 'column', pt: 1.5,
+      transition: 'width 0.3s ease', overflow: 'hidden'
+    }}>
+      {/* User Box with Greeting */}
+      <Box
+        onClick={(e) => setUserMenuAnchor(e.currentTarget)}
+        sx={{
+          display: 'flex', alignItems: 'center', justifyContent: compactMode ? 'center' : 'flex-start', gap: 1.5,
+          px: compactMode ? 0 : 2, py: 1.2, mx: 1, mb: 0.5, borderRadius: 2.5, cursor: 'pointer',
+          background: 'rgba(255, 255, 255, 0.07)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+          '&:hover': { background: 'rgba(255, 255, 255, 0.12)', borderColor: 'rgba(255, 255, 255, 0.22)' },
+          transition: 'all 0.2s',
+        }}
+      >
+        <Tooltip title={compactMode ? `Hi, ${user?.username}` : ''} placement="right">
           <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 38, height: 38, fontSize: 15, border: '2px solid var(--brand)' }}>
             {user?.username?.[0]?.toUpperCase()}
           </Avatar>
-          <Box minWidth={0}>
+        </Tooltip>
+        {!compactMode && (
+          <Box minWidth={0} sx={{ flex: 1 }}>
             <Typography variant="caption" sx={{ color: 'var(--text-secondary)', fontSize: '0.68rem', display: 'block' }}>
               Hi, {user?.username} 👋
             </Typography>
@@ -762,43 +862,109 @@ export default function ChatPage() {
               <RankBadge rank={user?.rank} size={18} /> {user?.username}
             </Typography>
           </Box>
-        </Box>
+        )}
+        {closeMobile && (
+          <IconButton size="small" onClick={(e) => { e.stopPropagation(); closeMobile(); }} sx={{ color: 'rgba(255, 255, 255, 0.5)' }}>
+            <Cancel01Icon size={16} />
+          </IconButton>
+        )}
+      </Box>
 
-        <Menu
-          anchorEl={userMenuAnchor}
-          open={Boolean(userMenuAnchor)}
-          onClose={() => setUserMenuAnchor(null)}
-          PaperProps={{ sx: { background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', minWidth: 170 } }}
-        >
-          {(user?.rank || 0) >= 8 && (
-            <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
-              <Shield01Icon size={16} /> Admin Panel
-            </MenuItem>
+      <Menu
+        anchorEl={userMenuAnchor}
+        open={Boolean(userMenuAnchor)}
+        onClose={() => setUserMenuAnchor(null)}
+        PaperProps={{
+          sx: {
+            background: 'rgba(15, 23, 42, 0.92)',
+            backdropFilter: 'blur(24px) saturate(180%)',
+            border: '1px solid rgba(255, 255, 255, 0.16)',
+            borderRadius: 3,
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
+            color: 'var(--text-primary)',
+            minWidth: 190,
+            p: 0.5
+          }
+        }}
+      >
+        {(user?.rank || 0) >= 8 && (
+          <MenuItem onClick={() => { navigate('/admin'); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+            <Shield01Icon size={16} /> Admin Panel
+          </MenuItem>
+        )}
+        <MenuItem onClick={() => { navigate('/feed'); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+          <Home01Icon size={16} /> Friends Wall
+        </MenuItem>
+        <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+          <Message01Icon size={16} /> Inbox
+        </MenuItem>
+        <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+          <Settings01Icon size={16} /> Edit Profile
+        </MenuItem>
+        <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171', gap: 1 }}>
+          <Logout01Icon size={16} /> Logout
+        </MenuItem>
+      </Menu>
+
+      {/* Room list with inline Add Room button */}
+      <RoomList
+        onJoin={(room) => {
+          handleJoinRoom(room);
+          if (closeMobile) closeMobile();
+        }}
+        onCreateRoom={() => setCreateOpen(true)}
+        isCompact={compactMode}
+      />
+
+      {/* Status Dummy Box */}
+      <Box sx={{ p: compactMode ? 1 : 2, borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
+        <Box sx={{
+          p: 1.3,
+          background: 'rgba(255, 255, 255, 0.06)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          borderRadius: 2.5,
+          display: 'flex', justifyContent: 'center', alignItems: 'center',
+          cursor: 'pointer',
+          '&:hover': { background: 'rgba(255, 255, 255, 0.12)' },
+          transition: 'all 0.2s'
+        }}>
+          {compactMode ? (
+            <UserCircleIcon size={20} style={{ color: 'var(--text-secondary)' }} />
+          ) : (
+            <Typography variant="body2" fontWeight={600} color="var(--text-secondary)">
+              Set Status
+            </Typography>
           )}
-          <MenuItem onClick={() => { navigate('/feed'); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
-            <Home01Icon size={16} /> Friends Wall
-          </MenuItem>
-          <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
-            <Message01Icon size={16} /> Inbox
-          </MenuItem>
-          <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
-            <Settings01Icon size={16} /> Edit Profile
-          </MenuItem>
-          <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171', gap: 1 }}>
-            <Logout01Icon size={16} /> Logout
-          </MenuItem>
-        </Menu>
-
-        {/* Room list with inline Add Room button */}
-        <RoomList onJoin={handleJoinRoom} onCreateRoom={() => setCreateOpen(true)} />
-
-        {/* Status Dummy Box */}
-        <Box sx={{ p: 2, borderTop: '1px solid var(--border)' }}>
-          <Box sx={{ p: 1.5, background: 'var(--bg-700)', borderRadius: 2, textAlign: 'center', cursor: 'pointer', '&:hover': { background: 'var(--bg-600)' }, transition: '0.2s' }}>
-            <Typography variant="body2" fontWeight={600} color="var(--text-secondary)">Set Status</Typography>
-          </Box>
         </Box>
       </Box>
+    </Box>
+  );
+
+  return (
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-900)', position: 'relative' }}>
+
+      {/* ── Desktop Left Sidebar ──────────────────────────────────────────── */}
+      <Box sx={{ display: { xs: 'none', md: 'flex' }, height: '100%' }}>
+        {renderSidebarContent(isCompact)}
+      </Box>
+
+      {/* ── Mobile Left Drawer ───────────────────────────────────────────── */}
+      <Drawer
+        anchor="left"
+        open={mobileLeftOpen}
+        onClose={() => setMobileLeftOpen(false)}
+        PaperProps={{
+          sx: {
+            width: 280,
+            background: 'rgba(8, 12, 24, 0.94)',
+            backdropFilter: 'blur(30px) saturate(200%)',
+            borderRight: '1px solid rgba(255, 255, 255, 0.15)',
+          }
+        }}
+      >
+        {renderSidebarContent(false, () => setMobileLeftOpen(false))}
+      </Drawer>
 
       {/* ── Center Column ─────────────────────────────────────────────────── */}
       <Box sx={{
@@ -807,46 +973,130 @@ export default function ChatPage() {
         backgroundImage: 'var(--wa-chat-bg)',
         backgroundSize: '400px',
         position: 'relative',
+        width: '100%',
       }}>
 
-        {/* Logo + Tab Bar */}
+        {/* Apple Liquid Glass Navigation & Tab Bar */}
         <Box sx={{
-          flexShrink: 0, background: 'rgba(24, 24, 27, 0.8)',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid var(--border)',
+          flexShrink: 0,
+          background: 'rgba(10, 14, 28, 0.78)',
+          backdropFilter: 'blur(30px) saturate(200%)',
+          WebkitBackdropFilter: 'blur(30px) saturate(200%)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.35)',
           display: 'flex', flexDirection: 'column', alignItems: 'center',
-          zIndex: 1
+          zIndex: 10, position: 'relative', width: '100%',
         }}>
-          {/* Logo */}
-          <Box sx={{ py: 1.5 }}>
-            <img src="/hlogo.png" alt="XRworld" style={{ height: 38, objectFit: 'contain', display: 'block' }} />
+          {/* Top Row: Mobile triggers & Logo */}
+          <Box sx={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: { xs: 1.5, sm: 2.5 },
+            py: 1,
+          }}>
+            {/* Left menu / collapse trigger */}
+            <IconButton
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 900) {
+                  setMobileLeftOpen(true);
+                } else {
+                  setIsCompact(!isCompact);
+                }
+              }}
+              sx={{
+                color: 'rgba(255, 255, 255, 0.85)',
+                background: 'rgba(255, 255, 255, 0.08)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                borderRadius: 2.5,
+                p: 0.9,
+                '&:hover': { background: 'rgba(255, 255, 255, 0.16)', transform: 'scale(1.04)' },
+                transition: 'all 0.2s',
+              }}
+            >
+              <Menu01Icon size={20} />
+            </IconButton>
+
+            {/* Center Logo */}
+            <Box sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setActiveTab('home')}>
+              <img
+                src="/hlogo.png"
+                alt="XRworld"
+                style={{ height: 34, objectFit: 'contain', display: 'block', filter: 'drop-shadow(0 2px 8px rgba(99, 102, 241, 0.35))' }}
+              />
+            </Box>
+
+            {/* Right trigger for Friends & Notifs on mobile/tablet */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton
+                onClick={() => setMobileRightOpen(true)}
+                sx={{
+                  display: { xs: 'flex', lg: 'none' },
+                  color: 'rgba(255, 255, 255, 0.85)',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  backdropFilter: 'blur(12px)',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  borderRadius: 2.5,
+                  p: 0.9,
+                  '&:hover': { background: 'rgba(255, 255, 255, 0.16)', transform: 'scale(1.04)' },
+                  transition: 'all 0.2s',
+                }}
+              >
+                <Badge badgeContent={unreadCount + dmUnread} color="error" max={99}>
+                  <UserAdd01Icon size={20} />
+                </Badge>
+              </IconButton>
+              {/* Desktop filler for symmetry */}
+              <Box sx={{ width: 38, display: { xs: 'none', lg: 'block' } }} />
+            </Box>
           </Box>
-          {/* Tabs */}
-          <Tabs
-            value={activeTab}
-            onChange={(_, v) => setActiveTab(v)}
-            variant="scrollable"
-            scrollButtons="auto"
-            sx={{
-              minHeight: 42,
-              width: '100%',
-              maxWidth: 600,
-              '& .MuiTabs-indicator': { background: 'var(--brand)', height: 3, borderRadius: 2 },
-              '& .MuiTab-root': {
-                minHeight: 42, textTransform: 'none', fontWeight: 600, fontSize: '0.85rem',
-                color: 'var(--text-secondary)', gap: 0.8, minWidth: 'auto', px: 2,
-                '&.Mui-selected': { color: 'var(--text-primary)' },
-              },
-            }}
-          >
-            <Tab value="home" icon={<Home01Icon size={17} />} iconPosition="start" label="Home" />
-            <Tab value="wall" icon={<NewsIcon size={17} />} iconPosition="start" label="Wall" />
-            <Tab value="store" icon={<GridIcon size={17} />} iconPosition="start" label="Store" />
-            <Tab value="scroll" icon={<MouseScroll01Icon size={17} />} iconPosition="start" label="Scroll" />
-            <Tab value="watch" icon={<PlayIcon size={17} />} iconPosition="start" label="Watch" />
-            <Tab value="read" icon={<Book01Icon size={17} />} iconPosition="start" label="Read" />
-            <Tab value="ask" icon={<HelpCircleIcon size={17} />} iconPosition="start" label="Ask" />
-          </Tabs>
+
+          {/* Liquid Glass Pill Tabs */}
+          <Box sx={{ width: '100%', overflowX: 'auto', display: 'flex', justifyContent: { xs: 'flex-start', sm: 'center' }, px: 1, pb: 1 }}>
+            <Tabs
+              value={activeTab}
+              onChange={(_, v) => setActiveTab(v)}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{
+                minHeight: 40,
+                maxWidth: '100%',
+                '& .MuiTabs-indicator': {
+                  height: '100%',
+                  background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.95) 0%, rgba(139, 92, 246, 0.95) 100%)',
+                  borderRadius: '9999px',
+                  boxShadow: '0 4px 16px rgba(99, 102, 241, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.35)',
+                  zIndex: 0,
+                },
+                '& .MuiTab-root': {
+                  minHeight: 38,
+                  zIndex: 1,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: '0.84rem',
+                  color: 'rgba(255, 255, 255, 0.65)',
+                  borderRadius: '9999px',
+                  px: { xs: 1.6, sm: 2.2 },
+                  py: 0.6,
+                  minWidth: 'auto',
+                  transition: 'all 0.2s',
+                  '&.Mui-selected': {
+                    color: '#ffffff',
+                  },
+                },
+              }}
+            >
+              <Tab value="home" icon={<Home01Icon size={17} />} iconPosition="start" label="Home" />
+              <Tab value="wall" icon={<NewsIcon size={17} />} iconPosition="start" label="Wall" />
+              <Tab value="store" icon={<GridIcon size={17} />} iconPosition="start" label="Store" />
+              <Tab value="scroll" icon={<MouseScroll01Icon size={17} />} iconPosition="start" label="Scroll" />
+              <Tab value="watch" icon={<PlayIcon size={17} />} iconPosition="start" label="Watch" />
+              <Tab value="read" icon={<Book01Icon size={17} />} iconPosition="start" label="Read" />
+              <Tab value="ask" icon={<HelpCircleIcon size={17} />} iconPosition="start" label="Ask" />
+            </Tabs>
+          </Box>
         </Box>
 
         {/* Tab Content */}
@@ -874,9 +1124,9 @@ export default function ChatPage() {
                     <IconButton
                       onClick={() => scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
                       sx={{
-                        background: 'var(--brand)', color: 'white', p: 1.5,
-                        boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-                        '&:hover': { background: 'var(--brand)', opacity: 0.9, transform: 'translateY(-2px)' },
+                        background: 'linear-gradient(135deg, #6366f1, #7c3aed)', color: 'white', p: 1.5,
+                        boxShadow: '0 8px 24px rgba(99, 102, 241, 0.5)',
+                        '&:hover': { opacity: 0.95, transform: 'translateY(-2px)' },
                         transition: '0.2s'
                       }}
                     >
@@ -923,44 +1173,101 @@ export default function ChatPage() {
         </Box>
       </Box>
 
-      {/* ── Right: Friends Panel ──────────────────────────────────────────── */}
-      <FriendsPanel
-        onUserClick={handleUserClick}
-        dmUnread={dmUnread}
-        unreadCount={unreadCount}
-        onOpenDm={(target) => {
-          if (target && target._id) {
-            setInboxTarget(target);
-            setInboxOpen(true);
-          } else {
-            setDmAnchor(target?.currentTarget || target);
+      {/* ── Desktop Right Friends Panel ─────────────────────────────────── */}
+      <Box sx={{ display: { xs: 'none', lg: 'flex' }, height: '100%' }}>
+        <FriendsPanel
+          isCompact={isCompact}
+          onUserClick={handleUserClick}
+          dmUnread={dmUnread}
+          unreadCount={unreadCount}
+          onOpenDm={(target) => {
+            if (target && target._id) {
+              setInboxTarget(target);
+              setInboxOpen(true);
+            } else {
+              setDmAnchor(target?.currentTarget || target);
+            }
+          }}
+          onOpenNotif={(e) => setNotifAnchor(e?.currentTarget || e)}
+          onOpenWall={() => setActiveTab('wall')}
+        />
+      </Box>
+
+      {/* ── Mobile/Tablet Right Drawer ──────────────────────────────────── */}
+      <Drawer
+        anchor="right"
+        open={mobileRightOpen}
+        onClose={() => setMobileRightOpen(false)}
+        PaperProps={{
+          sx: {
+            width: 280,
+            background: 'rgba(8, 12, 24, 0.94)',
+            backdropFilter: 'blur(30px) saturate(200%)',
+            borderLeft: '1px solid rgba(255, 255, 255, 0.15)',
           }
         }}
-        onOpenNotif={(e) => setNotifAnchor(e?.currentTarget || e)}
-        onOpenWall={() => setActiveTab('wall')}
-      />
+      >
+        <FriendsPanel
+          isCompact={false}
+          onUserClick={(e, u) => {
+            handleUserClick(e, u);
+            setMobileRightOpen(false);
+          }}
+          dmUnread={dmUnread}
+          unreadCount={unreadCount}
+          onOpenDm={(target) => {
+            setMobileRightOpen(false);
+            if (target && target._id) {
+              setInboxTarget(target);
+              setInboxOpen(true);
+            } else {
+              setDmAnchor(target?.currentTarget || target);
+            }
+          }}
+          onOpenNotif={(e) => {
+            setMobileRightOpen(false);
+            setNotifAnchor(e?.currentTarget || e);
+          }}
+          onOpenWall={() => {
+            setMobileRightOpen(false);
+            setActiveTab('wall');
+          }}
+          onCloseMobile={() => setMobileRightOpen(false)}
+        />
+      </Drawer>
 
       {/* ── Password Dialog ───────────────────────────────────────────────── */}
       {passwordPrompt && (
         <Box sx={{
           position: 'fixed', inset: 0, zIndex: 1400, display: 'flex',
-          alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)',
+          alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.65)',
+          backdropFilter: 'blur(10px)', p: 2
         }}>
-          <Box sx={{ background: 'var(--bg-800)', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 2, p: 3, width: 320 }}>
-            <Typography variant="h6" fontWeight={700} mb={0.5}>Password Required</Typography>
-            <Typography variant="body2" color="text.secondary" mb={2}>
+          <Box sx={{
+            background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(15, 23, 42, 0.88) 60%)',
+            backdropFilter: 'blur(30px) saturate(200%)',
+            border: '1px solid rgba(255, 255, 255, 0.18)',
+            borderRadius: 3.5,
+            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+            p: { xs: 2.5, sm: 3.5 }, width: '100%', maxWidth: 360
+          }}>
+            <Typography variant="h6" fontWeight={700} mb={0.5} sx={{ color: '#ffffff' }}>Password Required</Typography>
+            <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.65)', mb: 2 }}>
               # {passwordPrompt.name} is password protected
             </Typography>
             <TextField
-              fullWidth autoFocus type="password" label="Room Password" size="small" sx={{ mb: 2 }}
+              fullWidth autoFocus type="password" label="Room Password" size="small"
+              sx={{ mb: 2.5, '& .MuiOutlinedInput-root': { borderRadius: 2.5, background: 'rgba(255, 255, 255, 0.07)', border: '1px solid rgba(255, 255, 255, 0.12)', color: '#fff', '& fieldset': { border: 'none' } } }}
               value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleJoinRoom(passwordPrompt, passwordInput)}
             />
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1.5 }}>
               <Button fullWidth variant="outlined" onClick={() => { setPasswordPrompt(null); setPasswordInput(''); }}
-                sx={{ borderColor: '#3f3f46', color: 'text.secondary' }}>Cancel</Button>
+                sx={{ borderRadius: 2, borderColor: 'rgba(255, 255, 255, 0.18)', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'none' }}>
+                Cancel
+              </Button>
               <Button fullWidth variant="contained" disabled={joining}
-                sx={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}
+                sx={{ borderRadius: 2, background: 'linear-gradient(135deg, #6366f1, #7c3aed)', boxShadow: '0 4px 16px rgba(99, 102, 241, 0.4)', textTransform: 'none', fontWeight: 600 }}
                 onClick={() => handleJoinRoom(passwordPrompt, passwordInput)}>
                 {joining ? <CircularProgress size={18} color="inherit" /> : 'Join'}
               </Button>

@@ -98,11 +98,19 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
       sx={{
         display: 'flex', flexDirection: 'column',
         position: 'relative',
-        background: 'var(--bg-800)',
-        borderRadius: 2,
-        boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(15, 23, 42, 0.6) 45%, rgba(99, 102, 241, 0.05) 100%)',
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        border: '1px solid rgba(255, 255, 255, 0.12)',
+        borderRadius: 3.5,
+        boxShadow: '0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.18)',
         mb: 2, width: '100%',
-        p: 2
+        p: { xs: 1.8, sm: 2.2 },
+        transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+        '&:hover': {
+          borderColor: 'rgba(255, 255, 255, 0.2)',
+          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+        }
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
@@ -325,15 +333,19 @@ function MessageInput({ roomId }) {
       component="form"
       onSubmit={handleSend}
       sx={{
-        display: 'flex', flexDirection: 'column', px: 2, py: 1.5,
-        background: 'var(--bg-800)',
-        borderRadius: 2,
-        boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-        mb: 2, width: '100%'
+        display: 'flex', flexDirection: 'column', px: { xs: 1.8, sm: 2.2 }, py: 1.8,
+        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(15, 23, 42, 0.65) 50%, rgba(99, 102, 241, 0.08) 100%)',
+        backdropFilter: 'blur(24px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(190%)',
+        border: '1px solid rgba(255, 255, 255, 0.15)',
+        borderRadius: 3.5,
+        boxShadow: '0 12px 36px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+        mb: 2, width: '100%',
+        transition: 'all 0.25s ease',
       }}
     >
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-        <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 40, height: 40 }}>
+        <Avatar src={user?.avatar ? getMediaUrl(user.avatar) : undefined} sx={{ width: 40, height: 40, border: '1.5px solid rgba(255, 255, 255, 0.2)' }}>
           {user?.username?.[0]?.toUpperCase()}
         </Avatar>
         <TextField
@@ -349,33 +361,45 @@ function MessageInput({ roomId }) {
           size="small"
           sx={{
             '& .MuiOutlinedInput-root': {
-              borderRadius: 5,
-              background: 'var(--bg-700)',
-              fontSize: '0.95rem',
-              color: 'var(--text-primary)',
-              '& fieldset': { border: 'none' }
+              borderRadius: 3,
+              background: 'rgba(255, 255, 255, 0.07)',
+              backdropFilter: 'blur(12px)',
+              fontSize: '0.92rem',
+              color: '#ffffff',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              '& fieldset': { border: 'none' },
+              '&.Mui-focused': {
+                border: '1px solid #818cf8',
+                boxShadow: '0 0 14px rgba(99, 102, 241, 0.35)',
+              }
             },
-            '& .MuiInputBase-input::placeholder': { color: 'var(--text-secondary)', opacity: 0.7 }
+            '& .MuiInputBase-input::placeholder': { color: 'rgba(255, 255, 255, 0.5)', opacity: 1 }
           }}
         />
       </Box>
 
       {file && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, p: 1, background: 'var(--bg-700)', borderRadius: 1, alignSelf: 'flex-start' }}>
-          <Image01Icon size={16} style={{ color: 'var(--text-secondary)' }} />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, p: 1, background: 'rgba(255, 255, 255, 0.08)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.14)', borderRadius: 2, alignSelf: 'flex-start' }}>
+          <Image01Icon size={16} style={{ color: '#818cf8' }} />
           <Typography variant="caption" color="var(--text-primary)">{file.name}</Typography>
-          <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#ef4444' }}><Cancel01Icon size={14}/></IconButton>
+          <IconButton size="small" onClick={() => setFile(null)} sx={{ p: 0.5, color: '#f87171' }}><Cancel01Icon size={14}/></IconButton>
         </Box>
       )}
 
-      <Divider sx={{ my: 1.5, borderColor: 'var(--border)' }} />
+      <Divider sx={{ my: 1.5, borderColor: 'rgba(255, 255, 255, 0.1)' }} />
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
-            startIcon={<Image01Icon size={20} style={{ color: '#45bd62' }} />}
+            startIcon={<Image01Icon size={18} style={{ color: '#4ade80' }} />}
             onClick={() => fileInputRef.current?.click()}
-            sx={{ textTransform: 'none', color: 'var(--text-secondary)', fontWeight: 600, '&:hover': { background: 'var(--bg-700)' } }}
+            sx={{
+              textTransform: 'none', color: 'rgba(255, 255, 255, 0.75)', fontWeight: 600,
+              borderRadius: 2, px: 1.5,
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              '&:hover': { background: 'rgba(255, 255, 255, 0.12)', color: '#ffffff' }
+            }}
           >
             Photo/Video
           </Button>
@@ -386,15 +410,19 @@ function MessageInput({ roomId }) {
           variant="contained"
           disabled={(!text.trim() && !file) || sending}
           sx={{
-            background: 'var(--brand)',
+            background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)',
+            boxShadow: '0 4px 16px rgba(99, 102, 241, 0.45)',
             color: '#fff',
-            textTransform: 'none', fontWeight: 600, borderRadius: 1.5,
-            px: 3,
-            '&:hover': { background: 'var(--brand-hover)' },
-            '&:disabled': { opacity: 0.5, background: 'var(--bg-600)', color: 'var(--text-secondary)' },
+            textTransform: 'none', fontWeight: 600, borderRadius: 2,
+            px: 3, py: 0.8,
+            '&:hover': {
+              background: 'linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%)',
+              boxShadow: '0 6px 20px rgba(99, 102, 241, 0.6)',
+            },
+            '&:disabled': { opacity: 0.45, background: 'rgba(255, 255, 255, 0.08)', color: 'rgba(255, 255, 255, 0.4)' },
           }}
         >
-          {sending ? <CircularProgress size={20} color="inherit" /> : 'Post'}
+          {sending ? <CircularProgress size={18} color="inherit" /> : 'Post'}
         </Button>
       </Box>
     </Box>
