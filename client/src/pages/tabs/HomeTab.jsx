@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Box, Typography, Avatar, Divider, Button, IconButton, TextField, CircularProgress } from '@mui/material';
+import { Box, Typography, Avatar, Divider, Button, IconButton, TextField, CircularProgress, Chip } from '@mui/material';
 import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -101,14 +101,22 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
         background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(15, 23, 42, 0.6) 45%, rgba(99, 102, 241, 0.05) 100%)',
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
+        border: msg.userId?.chatBubble === 'cyber-neon' ? '1px solid rgba(6, 182, 212, 0.45)' :
+                msg.userId?.chatBubble === 'obsidian-purple' ? '1px solid rgba(168, 85, 247, 0.45)' :
+                msg.userId?.chatBubble === 'matrix-terminal' ? '1px solid rgba(34, 197, 94, 0.5)' :
+                msg.userId?.chatBubble === 'solar-gold' ? '1px solid rgba(234, 179, 8, 0.5)' :
+                '1px solid rgba(255, 255, 255, 0.12)',
         borderRadius: 3.5,
-        boxShadow: '0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.18)',
+        boxShadow: msg.userId?.chatBubble === 'cyber-neon' ? '0 0 20px rgba(6, 182, 212, 0.2), inset 0 1px 1px rgba(6, 182, 212, 0.2)' :
+                   msg.userId?.chatBubble === 'obsidian-purple' ? '0 0 20px rgba(168, 85, 247, 0.2), inset 0 1px 1px rgba(168, 85, 247, 0.2)' :
+                   msg.userId?.chatBubble === 'matrix-terminal' ? '0 0 20px rgba(34, 197, 94, 0.2), inset 0 1px 1px rgba(34, 197, 94, 0.2)' :
+                   msg.userId?.chatBubble === 'solar-gold' ? '0 0 22px rgba(234, 179, 8, 0.25), inset 0 1px 1px rgba(234, 179, 8, 0.2)' :
+                   '0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.18)',
         mb: 2, width: '100%',
         p: { xs: 1.8, sm: 2.2 },
         transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
         '&:hover': {
-          borderColor: 'rgba(255, 255, 255, 0.2)',
+          borderColor: 'rgba(255, 255, 255, 0.25)',
           boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
         }
       }}
@@ -122,10 +130,24 @@ function MessageItem({ msg, isOwn, onDelete, canDelete }) {
           {msg.userId?.username?.[0]?.toUpperCase()}
         </Avatar>
         <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
             <Typography variant="body2" fontWeight={700} sx={{ color: msg.userId?.usernameColor || rankInfo.color }}>
               <RankBadge rank={msg.userId?.rank} /> {msg.userId?.username}
             </Typography>
+            {msg.userId?.equippedBadge && (
+              <Chip
+                label={msg.userId.equippedBadge}
+                size="small"
+                sx={{
+                  height: 18,
+                  fontSize: '0.62rem',
+                  fontWeight: 700,
+                  background: 'rgba(99, 102, 241, 0.16)',
+                  border: '1px solid rgba(99, 102, 241, 0.35)',
+                  color: '#a5b4fc',
+                }}
+              />
+            )}
           </Box>
           <Typography variant="caption" color="text.secondary">
             {dayjs(msg.createdAt).format('HH:mm')}
