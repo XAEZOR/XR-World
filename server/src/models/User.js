@@ -50,6 +50,9 @@ const userSchema = new mongoose.Schema(
     textColor:     { type: String, default: '' },
     textBold:      { type: String, default: '' },
     textFont:      { type: String, default: '' },
+    chatBubble:    { type: String, default: 'default' },
+    equippedBadge: { type: String, default: '' },
+    rankEffect:    { type: String, default: '' },
 
     // ── Presence ──────────────────────────────────────────────────────────────
     status:       { type: Number, default: 1, enum: [1, 2, 3, 4] }, // 1=online,2=away,3=busy,4=invisible
@@ -129,6 +132,9 @@ userSchema.methods.toPublicJSON = function () {
     status:        this.status,
     usernameColor: this.usernameColor || info.color,
     usernameFont:  this.usernameFont,
+    chatBubble:    this.chatBubble || 'default',
+    equippedBadge: this.equippedBadge || '',
+    rankEffect:    this.rankEffect || '',
     isBot:         this.isBot,
     isVerified:    this.isVerified,
     isOnline:      this.isOnline(),

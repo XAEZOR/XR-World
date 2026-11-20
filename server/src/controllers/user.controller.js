@@ -52,7 +52,8 @@ export const updateProfile = async (req, res) => {
   try {
     const allowed = ['mood', 'about', 'age', 'gender', 'country', 'timezone',
                      'privateMode', 'status', 'theme', 'usernameColor', 'usernameFont',
-                     'textColor', 'textBold', 'textFont', 'soundPrefs'];
+                     'textColor', 'textBold', 'textFont', 'soundPrefs', 'cover',
+                     'chatBubble', 'equippedBadge', 'rankEffect'];
 
     const updates = {};
     for (const key of allowed) {
