@@ -9,7 +9,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import * as HugeIcons from '@hugeicons/core-free-icons';
 import { useAuthStore } from '../../store/authStore';
 import RankIcon from '../../components/RankIcon';
-import { fetchOpenLibraryBooks } from '../../services/videoFeedService.js';
+import { fetchOpenLibraryBooks, fetchOpenLibraryWorkDetails } from '../../services/videoFeedService.js';
 import toast from 'react-hot-toast';
 
 const Ico = ({ icon, size = 20, color, ...props }) => {
@@ -185,14 +185,25 @@ export default function ReadTab() {
     }
   });
 
-  // Load Open Library Sci-Fi & Cyberpunk Books
+  // Load Open Library Books dynamically based on selected category
   useEffect(() => {
     setLoadingOpenLib(true);
-    fetchOpenLibraryBooks('science_fiction', 8)
+    const subjectMap = {
+      'All': 'science_fiction',
+      'Cyberpunk': 'cyberpunk',
+      'Sci-Fi': 'science_fiction',
+      'Fantasy': 'fantasy',
+      'Dystopian': 'dystopian',
+      'AI & Neural': 'artificial_intelligence',
+      'Romance': 'romance',
+      'Mystery': 'mystery',
+    };
+    const querySubject = subjectMap[selectedCategory] || 'science_fiction';
+    fetchOpenLibraryBooks(querySubject, 10)
       .then((works) => setOpenLibraryBooks(works))
       .catch(() => {})
       .finally(() => setLoadingOpenLib(false));
-  }, []);
+  }, [selectedCategory]);
 
   const toggleLibrary = (id) => {
     const next = libraryIds.includes(id)
@@ -980,26 +991,54 @@ export default function ReadTab() {
                 <Paper
                   key={olb.id}
                   elevation={0}
-                  onClick={() => {
-                    setSelectedBook({
+                  onClick={async () => {
+                    const baseBook = {
                       id: olb.id,
                       title: olb.title,
                       author: olb.author,
                       coverUrl: olb.coverUrl || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
                       reads: olb.reads,
                       votes: olb.votes,
-                      parts: olb.parts,
+                      parts: olb.parts || 5,
                       rating: olb.rating,
-                      genre: 'Open Library Classic',
-                      tags: ['OpenLibrary', 'PublicDomain', 'SciFi'],
-                      synopsis: `Classic public domain speculative literature by ${olb.author}, cataloged in the Open Library and Internet Archive preservation repository. Published in ${olb.firstPublishYear || 'the 20th century'}.`,
+                      genre: `${olb.subject || 'Speculative'} Classic`,
+                      tags: ['OpenLibrary', 'Archive', 'PublicDomain', olb.subject || 'SciFi'],
+                      synopsis: `Classic literature by ${olb.author}, preserved in the Open Library and Internet Archive network. First published in ${olb.firstPublishYear || 'the 20th century'}. Loading archival metadata...`,
                       chapters: [
                         {
-                          title: 'Chapter 1: The Archive Manuscript',
-                          content: `[Archived from Open Library and Project Gutenberg preservation network]\n\n${olb.title} by ${olb.author}.\n\nThe opening chapter of this historic speculative masterpiece has been loaded through the open archival network into XR-World's reader view.\n\n"The future is already here—it's just not evenly distributed."`,
+                          title: 'Chapter 1: The Archival Manuscript',
+                          content: `[Archived preservation record from Open Library and Project Gutenberg]\n\nTitle: ${olb.title}\nAuthor: ${olb.author}\nPreservation Key: ${olb.id}\n\nThe opening text of this historic work is streamed through the Open Library and Internet Archive API.\n\n"Between the pages of a book is a lovely place to be."`,
+                        },
+                        {
+                          title: 'Chapter 2: The Unfolding Chronicle',
+                          content: `As the narrative of ${olb.title} advances, ${olb.author} weaves an intricate speculative world exploring human nature, destiny, and the universe.\n\nArchival text synchronized with XR-World reader node.`,
                         },
                       ],
-                    });
+                    };
+                    setSelectedBook(baseBook);
+
+                    if (olb.workKey || olb.id) {
+                      const details = await fetchOpenLibraryWorkDetails(olb.workKey || olb.id);
+                      if (details?.description) {
+                        setSelectedBook((prev) => {
+                          if (!prev || prev.id !== olb.id) return prev;
+                          return {
+                            ...prev,
+                            synopsis: details.description,
+                            chapters: [
+                              {
+                                title: 'Chapter 1: Opening Chronicle',
+                                content: `[Preserved from Open Library Archives]\n\n${details.description}\n\n"A mind that is stretched by a new experience can never go back to its old dimensions."`,
+                              },
+                              {
+                                title: 'Chapter 2: The Unfolding Horizon',
+                                content: `Across the narrative horizon, ${olb.author} expands upon the themes introduced in the opening passages of ${olb.title}.\n\nArchival text synchronized with XR-World reader node.`,
+                              },
+                            ],
+                          };
+                        });
+                      }
+                    }
                   }}
                   sx={{
                     p: 1.5,
