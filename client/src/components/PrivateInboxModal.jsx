@@ -449,7 +449,7 @@ export default function PrivateInboxModal({ open, onClose, initialTargetUser = n
                       {msg.hasFile && msg.fileId && (
                         <Box sx={{ mb: 0.6, borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.15)' }}>
                           <img
-                            src={getMediaUrl(msg.fileId.url || msg.fileId.fileName)}
+                            src={getMediaUrl(typeof msg.fileId === 'object' ? (msg.fileId.url || msg.fileId.fileName) : msg.fileId)}
                             alt="attachment"
                             style={{ maxWidth: 240, maxHeight: 240, display: 'block', objectFit: 'contain' }}
                           />

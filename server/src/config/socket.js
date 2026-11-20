@@ -340,17 +340,19 @@ export const initSocket = (io) => {
     // ── SEND PRIVATE MESSAGE ──────────────────────────────────────────────
     socket.on('send_private', async ({ toUserId, content, fileId = null, hasFile = false } = {}, callback = () => {}) => {
       try {
-        if (!user) return callback({ error: 'Must be logged in' });
+        const currentUser = getUser();
+        if (!currentUser) return callback({ error: 'Must be logged in' });
 
         const { PrivateMessage } = await import('../models/PrivateMessage.js');
         const clean = sanitize(content || '');
-        if (!clean.trim() && !hasFile) return callback({ error: 'Empty message' });
+        const hasAttachment = Boolean(hasFile || fileId);
+        if (!clean.trim() && !hasAttachment) return callback({ error: 'Empty message' });
 
         const pm = await PrivateMessage.create({
-          from: user._id,
+          from: currentUser._id,
           to: toUserId,
           content: clean,
-          hasFile,
+          hasFile: hasAttachment,
           fileId: fileId || null,
         });
         const populated = await PrivateMessage.findById(pm._id)
@@ -364,7 +366,7 @@ export const initSocket = (io) => {
           io.to(sid).emit('new_private', { message: populated });
         }
         // Also emit back to sender's other sockets
-        const senderSockets = getUserSocketIds(user._id.toString()).filter(s => s !== socket.id);
+        const senderSockets = getUserSocketIds(currentUser._id.toString()).filter(s => s !== socket.id);
         for (const sid of senderSockets) {
           io.to(sid).emit('new_private', { message: populated });
         }
