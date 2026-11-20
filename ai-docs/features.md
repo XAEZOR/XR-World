@@ -12,17 +12,32 @@ To understand XR-World quickly, map its features to these real-world equivalents
 - **Features**: Users can write text posts, attach images, and others can like and comment on them.
 - **Code Context**: `FeedPage.jsx`, `News.js`, `news.controller.js`.
 
-## 3. The Scroll Tab -> TikTok / Instagram Reels
+## 3. The Store Tab -> Cyberpunk Marketplace & Cosmetics
+- **What it is**: In-game customization shop for identity badges, custom chat bubbles, and banners.
+- **Features**: Live identity preview card, preset & custom profile banners, name glow palette, glass/neon chat bubble skins, unlockable digital crests.
+- **Code Context**: `StoreTab.jsx`, `User.js`, `user.controller.js`.
+
+## 4. The Scroll Tab -> TikTok / Instagram Reels
 - **What it is**: A vertical, full-screen video scrolling experience.
 - **Features**: Snap-scrolling (IntersectionObserver), auto-playing videos, liking, commenting, following uploaders.
 - **Code Context**: `ScrollPage.jsx`, `Video.js`, `videoStore.js`.
 
-## 4. The Ask Tab -> ChatGPT Interface
-- **What it is**: An interactive AI chat interface named XARVIS.
-- **Features**: Answers queries, has a high-tech UI, and features a dynamic WebGL background (`SoftAurora.jsx`) to make the AI feel "alive".
-- **Code Context**: `XarvisChat.jsx`.
+## 5. The Watch Tab -> Twitch / Virtual Cinema
+- **What it is**: An interactive watch lounge with synchronized streams and group cinema.
+- **Features**: Curated ambient streams & community clips, theater mode, on-screen controls, floating emoji particles, live watch party chat.
+- **Code Context**: `WatchTab.jsx`, `video.controller.js`.
 
-## 5. Rank & Admin System -> MMO Guild Ranks
+## 6. The Read Tab -> Medium / HackerNews Codex
+- **What it is**: A cybernetic repository of community lore, manifestos, and developer logs.
+- **Features**: Markdown reader with table of contents, category filtering, search, applause & bookmark persistence, community chronicle authoring.
+- **Code Context**: `ReadTab.jsx`.
+
+## 7. The Ask Tab -> ChatGPT Interface
+- **What it is**: An interactive AI chat interface named XARVIS.
+- **Features**: Answers queries, has a high-tech UI, resilient multi-provider failover (Hugging Face + OpenRouter + Featherless), and features a dynamic WebGL background (`SoftAurora.jsx`) to make the AI feel "alive".
+- **Code Context**: `XarvisChat.jsx`, `xarvis.controller.js`.
+
+## 8. Rank & Admin System -> MMO Guild Ranks
 - **What it is**: Users have ranks from 0 to 12. 
 - **Features**: 
   - Visual distinction: Higher ranks get unique username colors and SVG badges next to their name globally (in chat, on the wall, in video comments).
