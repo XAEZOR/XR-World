@@ -3,7 +3,18 @@ import mongoose from 'mongoose';
 const newsSchema = new mongoose.Schema(
   {
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    content: { type: String, required: true, maxlength: 10000 },
+    content: {
+      type: String,
+      default: '',
+      maxlength: 10000,
+      validate: {
+        validator: function (v) {
+          // Must have either non-empty content or an attached file / AI image
+          return (typeof v === 'string' && v.trim().length > 0) || this.hasFile || !!this.aiImageUrl || !!this.fileId;
+        },
+        message: 'Post must contain either text content or an attachment.',
+      },
+    },
     hasFile: { type: Boolean, default: false },
     fileId: { type: mongoose.Schema.Types.ObjectId, ref: 'Upload', default: null },
     replies: [

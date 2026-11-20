@@ -61,7 +61,9 @@ export const initSocket = (io) => {
   });
 
   io.on('connection', async (socket) => {
-    const user = socket.user;
+    let user = socket.user;
+
+    const getUser = () => socket.user || user;
 
     // Track user → socket mapping
     if (user) {
@@ -73,6 +75,38 @@ export const initSocket = (io) => {
       // Update last action
       await User.findByIdAndUpdate(user._id, { lastAction: new Date() });
     }
+
+    // ── HOT RE-AUTHENTICATION ─────────────────────────────────────────────
+    socket.on('authenticate', async ({ token } = {}, callback = () => {}) => {
+      try {
+        if (!token) {
+          const current = getUser();
+          if (current && userSockets.has(current._id.toString())) {
+            userSockets.get(current._id.toString()).delete(socket.id);
+          }
+          user = null;
+          socket.user = null;
+          return callback({ success: true, guest: true });
+        }
+        const decoded = jwt.verify(token, env.JWT_SECRET);
+        const authedUser = await User.findById(decoded.id).select(
+          'username avatar avatarThumb rank status usernameColor usernameFont country gender isBot isBanned rank'
+        );
+        if (!authedUser || authedUser.isBanned) {
+          return callback({ error: 'Unauthorized' });
+        }
+        user = authedUser;
+        socket.user = authedUser;
+        if (!userSockets.has(authedUser._id.toString())) {
+          userSockets.set(authedUser._id.toString(), new Set());
+        }
+        userSockets.get(authedUser._id.toString()).add(socket.id);
+        await User.findByIdAndUpdate(authedUser._id, { lastAction: new Date() });
+        callback({ success: true, userId: authedUser._id.toString() });
+      } catch (err) {
+        callback({ error: 'Invalid token' });
+      }
+    });
 
     // ── JOIN ROOM ──────────────────────────────────────────────────────────
     socket.on('join_room', async ({ roomId, password } = {}, callback = () => {}) => {
@@ -187,7 +221,8 @@ export const initSocket = (io) => {
     // ── SEND MESSAGE ──────────────────────────────────────────────────────
     socket.on('send_message', async ({ roomId, content, type = 'public__message', fileId = null, hasFile = false } = {}, callback = () => {}) => {
       try {
-        if (!user) return callback({ error: 'Must be logged in to chat' });
+        const currentUser = getUser();
+        if (!currentUser) return callback({ error: 'Must be logged in to chat' });
         if (!roomId) return callback({ error: 'No room' });
 
         const roomKey = `room:${roomId}`;
@@ -198,9 +233,9 @@ export const initSocket = (io) => {
            socket.join(roomKey);
            if (!pr) roomPresence.set(roomId, new Map());
            roomPresence.get(roomId).set(socket.id, { 
-              userId: user._id.toString(), username: user.username, 
-              avatar: user.avatarThumb || user.avatar, rank: user.rank,
-              roomRole: 0, status: user.status, country: user.country, gender: user.gender, isBot: user.isBot
+              userId: currentUser._id.toString(), username: currentUser.username, 
+              avatar: currentUser.avatarThumb || currentUser.avatar, rank: currentUser.rank,
+              roomRole: 0, status: currentUser.status, country: currentUser.country, gender: currentUser.gender, isBot: currentUser.isBot
            });
            
            // sync with socket rooms safely
@@ -210,36 +245,36 @@ export const initSocket = (io) => {
         }
 
         // Flood protection
-        if (user.rank < 8 && isFlooding(user._id.toString())) {
+        if (currentUser.rank < 8 && isFlooding(currentUser._id.toString())) {
           const settings = await Setting.findOne({ key: 'global' });
           const minsStr = settings?.floodMuteDuration ?? 15;
           // Apply mute
           const muteExpiry = new Date(Date.now() + minsStr * 60 * 1000);
-          await User.findByIdAndUpdate(user._id, { isMuted: true, muteExpiry });
+          await User.findByIdAndUpdate(currentUser._id, { isMuted: true, muteExpiry });
           socket.emit('room_action', { action: 'mute', duration: minsStr, reason: 'Flood protection' });
           return callback({ error: 'You are sending messages too fast' });
         }
 
         // Check mute status
-        if (user.isMuted) {
-          if (user.muteExpiry && user.muteExpiry > new Date()) {
-            return callback({ error: 'You are muted', muteExpiry: user.muteExpiry });
+        if (currentUser.isMuted) {
+          if (currentUser.muteExpiry && currentUser.muteExpiry > new Date()) {
+            return callback({ error: 'You are muted', muteExpiry: currentUser.muteExpiry });
           } else {
             // Auto-unmute
-            await User.findByIdAndUpdate(user._id, { isMuted: false, muteExpiry: null });
-            user.isMuted = false;
+            await User.findByIdAndUpdate(currentUser._id, { isMuted: false, muteExpiry: null });
+            currentUser.isMuted = false;
           }
         }
 
         const clean = sanitize(content || '');
-        if (!clean.trim() && !hasFile) return callback({ error: 'Empty message' });
+        if (!clean.trim() && !hasFile && !fileId) return callback({ error: 'Empty message' });
 
         const msg = await Message.create({
           roomId,
-          userId: user._id,
+          userId: currentUser._id,
           content: clean,
           type,
-          hasFile,
+          hasFile: !!(hasFile || fileId),
           fileId
         });
 
@@ -257,7 +292,7 @@ export const initSocket = (io) => {
         await Room.findByIdAndUpdate(roomId, { $inc: { rcaction: 1 }, lastActivity: new Date() });
 
         // Update user last action
-        await User.findByIdAndUpdate(user._id, { lastAction: new Date() });
+        await User.findByIdAndUpdate(currentUser._id, { lastAction: new Date() });
 
         callback({ message: populated });
       } catch (err) {
@@ -267,13 +302,14 @@ export const initSocket = (io) => {
 
     // ── LIKE MESSAGE ──────────────────────────────────────────────────────
     socket.on('like_message', async ({ messageId, roomId } = {}) => {
-      if (!user) return;
+      const currentUser = getUser();
+      if (!currentUser) return;
       const msg = await Message.findById(messageId);
       if (!msg || msg.isDeleted) return;
 
-      const liked = msg.likes.includes(user._id);
-      if (liked) msg.likes.pull(user._id);
-      else msg.likes.push(user._id);
+      const liked = msg.likes.includes(currentUser._id);
+      if (liked) msg.likes.pull(currentUser._id);
+      else msg.likes.push(currentUser._id);
       await msg.save();
 
       io.to(`room:${roomId}`).emit('message_updated', { messageId, likes: msg.likes });
@@ -282,14 +318,15 @@ export const initSocket = (io) => {
     // ── REPLY MESSAGE ─────────────────────────────────────────────────────
     socket.on('reply_message', async ({ messageId, roomId, content } = {}, callback = () => {}) => {
       try {
-        if (!user) return callback({ error: 'Log in to reply' });
+        const currentUser = getUser();
+        if (!currentUser) return callback({ error: 'Log in to reply' });
         const clean = sanitize(content);
         if (!clean.trim()) return callback({ error: 'Empty reply' });
 
         const msg = await Message.findById(messageId);
         if (!msg || msg.isDeleted) return callback({ error: 'Message not found' });
 
-        msg.replies.push({ author: user._id, content: clean });
+        msg.replies.push({ author: currentUser._id, content: clean });
         await msg.save();
 
         const populated = await Message.findById(messageId).populate('replies.author', 'username avatar rank usernameColor');

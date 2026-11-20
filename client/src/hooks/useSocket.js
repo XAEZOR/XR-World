@@ -34,9 +34,25 @@ function getOrCreateSocket(token) {
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
     });
+  } else if (token !== undefined && socket.auth?.token !== token) {
+    socket.auth = { token };
   }
   return socket;
 }
+
+// ── Keep socket auth in sync with authStore token changes ──────────────────────
+useAuthStore.subscribe((state, prevState) => {
+  if (state.accessToken !== prevState?.accessToken) {
+    const sock = getOrCreateSocket(state.accessToken);
+    sock.auth = { token: state.accessToken };
+    if (sock.connected) {
+      sock.emit('authenticate', { token: state.accessToken });
+      sock.disconnect().connect();
+    } else if (state.accessToken) {
+      sock.connect();
+    }
+  }
+});
 
 export const useSocket = () => {
   const { accessToken, user } = useAuthStore();
@@ -47,11 +63,18 @@ export const useSocket = () => {
   const { appendPrivate, setPrivateTyping, clearPrivateTyping } = usePrivateChatStore();
   const { addNotification, setNotifications } = useNotificationStore();
 
-  // ── Connect ───────────────────────────────────────────────────────────────
+  // ── Connect & keep auth in sync ───────────────────────────────────────────
   useEffect(() => {
     const sock = getOrCreateSocket(accessToken);
-    if (!sock.connected) {
+    if (sock.auth?.token !== accessToken) {
       sock.auth = { token: accessToken };
+      if (sock.connected) {
+        sock.emit('authenticate', { token: accessToken });
+        sock.disconnect().connect();
+      } else {
+        sock.connect();
+      }
+    } else if (!sock.connected) {
       sock.connect();
     }
     return () => {};
@@ -252,7 +275,11 @@ export const useSocket = () => {
   }, []);
 
   const sendMessage = useCallback((roomId, content, type = 'public__message', fileId = null, hasFile = false) => {
-    socket?.emit('send_message', { roomId, content, type, fileId, hasFile }, (response) => {
+    if (!socket || !socket.connected) {
+      toast.error('Connecting to chat server... Please wait a moment.');
+      return;
+    }
+    socket.emit('send_message', { roomId, content, type, fileId, hasFile }, (response) => {
       if (response?.error) toast.error(response.error);
     });
   }, []);

@@ -165,6 +165,9 @@ export default function LoginPage() {
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   borderRadius: 2.5,
                   transition: 'all 0.25s ease',
+                  '&:has(input:-webkit-autofill)': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.08) !important',
+                  },
                   '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.18)' },
                   '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.35)' },
                   '&.Mui-focused fieldset': {
@@ -176,17 +179,20 @@ export default function LoginPage() {
                   color: '#ffffff',
                   fontSize: '0.95rem',
                   fontWeight: 500,
+                  '&:-webkit-autofill': {
+                    WebkitBackgroundClip: 'text !important',
+                    WebkitTextFillColor: '#ffffff !important',
+                    caretColor: '#ffffff !important',
+                    WebkitBoxShadow: '0 0 0 1000px transparent inset !important',
+                    boxShadow: '0 0 0 1000px transparent inset !important',
+                    transition: 'background-color 5000000s ease-in-out 0s',
+                  },
                 },
                 '& .MuiInputLabel-root': {
                   color: 'rgba(255, 255, 255, 0.6)',
                   fontWeight: 400,
                 },
                 '& .MuiInputLabel-root.Mui-focused': { color: '#a5b4fc' },
-                '& input:-webkit-autofill': {
-                  WebkitBoxShadow: '0 0 0 1000px rgba(15, 23, 42, 0.95) inset',
-                  WebkitTextFillColor: '#ffffff',
-                  transition: 'background-color 5000s ease-in-out 0s',
-                },
               }}
               required
             />
@@ -225,6 +231,9 @@ export default function LoginPage() {
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   borderRadius: 2.5,
                   transition: 'all 0.25s ease',
+                  '&:has(input:-webkit-autofill)': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.08) !important',
+                  },
                   '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.18)' },
                   '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.35)' },
                   '&.Mui-focused fieldset': {
@@ -236,17 +245,20 @@ export default function LoginPage() {
                   color: '#ffffff',
                   fontSize: '0.95rem',
                   fontWeight: 500,
+                  '&:-webkit-autofill': {
+                    WebkitBackgroundClip: 'text !important',
+                    WebkitTextFillColor: '#ffffff !important',
+                    caretColor: '#ffffff !important',
+                    WebkitBoxShadow: '0 0 0 1000px transparent inset !important',
+                    boxShadow: '0 0 0 1000px transparent inset !important',
+                    transition: 'background-color 5000000s ease-in-out 0s',
+                  },
                 },
                 '& .MuiInputLabel-root': {
                   color: 'rgba(255, 255, 255, 0.6)',
                   fontWeight: 400,
                 },
                 '& .MuiInputLabel-root.Mui-focused': { color: '#a5b4fc' },
-                '& input:-webkit-autofill': {
-                  WebkitBoxShadow: '0 0 0 1000px rgba(15, 23, 42, 0.95) inset',
-                  WebkitTextFillColor: '#ffffff',
-                  transition: 'background-color 5000s ease-in-out 0s',
-                },
               }}
               required
             />

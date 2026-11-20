@@ -4,7 +4,18 @@ const messageSchema = new mongoose.Schema(
   {
     roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', required: true, index: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    content: { type: String, required: true, maxlength: 5000 },
+    content: {
+      type: String,
+      default: '',
+      maxlength: 5000,
+      validate: {
+        validator: function (v) {
+          // Must have either non-empty content or an attached file / AI image
+          return (typeof v === 'string' && v.trim().length > 0) || this.hasFile || !!this.aiImageUrl || !!this.fileId;
+        },
+        message: 'Message must contain either text content or an attachment.',
+      },
+    },
     type: {
       type: String,
       enum: ['public__message', 'system', 'file__message', 'action__message'],
