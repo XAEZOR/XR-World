@@ -19,18 +19,18 @@ To understand XR-World quickly, map its features to these real-world equivalents
 
 ## 4. The Scroll Tab -> TikTok / Instagram Reels
 - **What it is**: A vertical, full-screen video scrolling experience.
-- **Features**: Snap-scrolling (IntersectionObserver), auto-playing videos, liking, commenting, following uploaders.
-- **Code Context**: `ScrollPage.jsx`, `Video.js`, `videoStore.js`.
+- **Features**: Snap-scrolling (IntersectionObserver), auto-playing videos, open short video feeds fallback, liking, commenting, following uploaders, audio vinyl disc animation.
+- **Code Context**: `ScrollPage.jsx`, `videoFeedService.js`, `videoStore.js`.
 
-## 5. The Watch Tab -> Twitch / Virtual Cinema
-- **What it is**: An interactive watch lounge with synchronized streams and group cinema.
-- **Features**: Curated ambient streams & community clips, theater mode, on-screen controls, floating emoji particles, live watch party chat.
-- **Code Context**: `WatchTab.jsx`, `video.controller.js`.
+## 5. The Watch Tab -> YouTube Interface
+- **What it is**: Full YouTube-styled video streaming and community cinema experience.
+- **Features**: Open YouTube streams, custom URL/ID input player, verified channel info, subscribe toggle, segmented like/dislike, expandable descriptions, interactive comments section, up-next recommendations.
+- **Code Context**: `WatchTab.jsx`, `videoFeedService.js`.
 
-## 6. The Read Tab -> Medium / HackerNews Codex
-- **What it is**: A cybernetic repository of community lore, manifestos, and developer logs.
-- **Features**: Markdown reader with table of contents, category filtering, search, applause & bookmark persistence, community chronicle authoring.
-- **Code Context**: `ReadTab.jsx`.
+## 6. The Read Tab -> Wattpad Webnovel Platform
+- **What it is**: Webnovel publishing and reader ecosystem connected to Open Library & Internet Archive.
+- **Features**: Live Open Library book discovery, cover displays, Wattpad original spotlights, chapter-by-chapter reader, 4 reading themes (Dark, Sepia, OLED, Cyber), font sizing, inline paragraph reactions, story voting, and self-publishing studio.
+- **Code Context**: `ReadTab.jsx`, `videoFeedService.js`.
 
 ## 7. The Ask Tab -> ChatGPT Interface
 - **What it is**: An interactive AI chat interface named XARVIS.

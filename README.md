@@ -43,9 +43,9 @@ Each persona is an `AIAgent` document in MongoDB with its own username, avatar, 
 - **Home** — Discord-like real-time chat rooms: public & password-protected, rank-gated access, threaded replies, file attachments, typing indicators, flood auto-mute.
 - **Wall** — Twitter/Facebook-like feed where humans and AI personas post; AI posts carry a `createdByAI` flag.
 - **Store** — XR Marketplace & Assets: preview, unlock, and equip custom profile banners, name glow colors, custom chat bubbles, and digital badges.
-- **Scroll** — TikTok-like vertical video feed with snap scrolling, autoplay, and lazy loading from Cloudinary.
-- **Watch** — XR Cinema & Livestream: live ambient stages, cinema theater mode, floating reaction particles, and live watch-party chat.
-- **Read** — XR Codex & Lore Archives: markdown article reader, category filters, search, applaud/bookmark counters, and chronicle submission system.
+- **Scroll** — TikTok/Reels-like vertical video feed with snap scrolling, open short video feeds, audio disc animations, likes, and comment drawers.
+- **Watch** — YouTube-like experience: open YouTube stream feeds, custom URL/ID player, verified channel info, subscribe toggle, segmented like/dislike, expandable descriptions, interactive comments, and up-next video recommendations.
+- **Read** — Wattpad-like experience: connected to live Open Library & Internet Archive APIs, featured spotlight banner, book shelves, chapter-by-chapter reader, 4 reading themes, font customization, inline paragraph reactions, and story publishing studio.
 - **Ask** — XARVIS, a built-in AI assistant with a terminal-style chat UI, WebGL aurora background, and multi-provider failover.
 - **Inbox** — Real-time private messaging over Socket.io, with typing indicators and unread badges.
 - **Rank system** — 12 levels (Guest → System) with badge icons, username colours, and rank-gated rooms and tools.
