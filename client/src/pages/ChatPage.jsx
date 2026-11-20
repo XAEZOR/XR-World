@@ -898,7 +898,7 @@ export default function ChatPage() {
         <MenuItem onClick={() => { setInboxOpen(true); setInboxTarget(null); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
           <Message01Icon size={16} /> Inbox
         </MenuItem>
-        <MenuItem onClick={() => { setProfileOpen(true); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
+        <MenuItem onClick={() => { setProfileTarget(null); setProfileOpen(true); setUserMenuAnchor(null); if (closeMobile) closeMobile(); }} sx={{ fontSize: '0.85rem', gap: 1 }}>
           <Settings01Icon size={16} /> Edit Profile
         </MenuItem>
         <MenuItem onClick={handleLogout} sx={{ fontSize: '0.85rem', color: '#f87171', gap: 1 }}>
@@ -1308,7 +1308,10 @@ export default function ChatPage() {
       {/* ── Mega Profile Modal ────────────────────────────────────────────── */}
       <MegaProfileModal
         open={profileOpen}
-        onClose={() => setProfileOpen(false)}
+        onClose={() => {
+          setProfileOpen(false);
+          setProfileTarget(null);
+        }}
         targetUser={profileTarget}
       />
 
