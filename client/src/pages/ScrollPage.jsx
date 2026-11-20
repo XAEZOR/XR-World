@@ -13,6 +13,7 @@ import { getRankInfo } from '../constants/ranks';
 import RankIcon from '../components/RankIcon';
 import toast from 'react-hot-toast';
 import { getMediaUrl } from '../utils/media.js';
+import { OPEN_SHORT_VIDEOS } from '../services/videoFeedService.js';
 
 const Ico = ({ icon, size = 24, color, variant = 'stroke' }) => (
   <HugeiconsIcon icon={icon} width={size} height={size} color={color} variant={variant} />
@@ -860,13 +861,17 @@ export default function ScrollPage() {
     setLoading(true);
     try {
       const res = await videoApi.getVideos(f, p, 8);
-      const data = res.data.videos || [];
+      let data = res.data.videos || [];
+      // If community uploads are few on initial load, merge with open TikTok-style short videos
+      if (p === 1 && data.length < 3) {
+        data = [...data, ...OPEN_SHORT_VIDEOS];
+      }
       if (p === 1) setVideos(data);
       else appendVideos(data);
-      setHasMore(res.data.hasMore);
+      setHasMore(res.data.hasMore || false);
       setPage(p);
     } catch {
-      toast.error('Failed to load videos');
+      if (p === 1) setVideos(OPEN_SHORT_VIDEOS);
     } finally {
       setLoading(false);
     }
