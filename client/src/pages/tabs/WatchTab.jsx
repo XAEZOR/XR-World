@@ -91,9 +91,13 @@ export default function WatchTab() {
 
   // Load community videos
   useEffect(() => {
-    videoApi.list({ filter: 'mostLiked', limit: 8 })
+    const fetchVideos = typeof videoApi.list === 'function'
+      ? videoApi.list({ filter: 'mostLiked', limit: 8 })
+      : videoApi.getVideos('mostLiked', 1, 8);
+
+    fetchVideos
       .then((res) => {
-        setCommunityVideos(res.data.videos || []);
+        setCommunityVideos(res.data?.videos || []);
       })
       .catch(() => {})
       .finally(() => setLoadingCommunity(false));

@@ -170,6 +170,13 @@ export const notificationApi = {
 export const videoApi = {
   getVideos: (filter = 'latest', page = 1, limit = 10) =>
     api.get('/videos', { params: { filter, page, limit } }),
+  list: (params = {}) => {
+    if (typeof params === 'string') {
+      return api.get('/videos', { params: { filter: params, page: 1, limit: 10 } });
+    }
+    const { filter = 'latest', page = 1, limit = 10 } = params;
+    return api.get('/videos', { params: { filter, page, limit } });
+  },
   upload: (formData, onProgress) =>
     api.post('/videos', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
