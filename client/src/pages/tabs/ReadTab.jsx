@@ -1,13 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Box, Typography, Chip, Button, TextField, IconButton, Dialog,
-  DialogTitle, DialogContent, DialogActions, Tooltip, Paper, Divider
+  DialogTitle, DialogContent, DialogActions, Tooltip, Paper, Divider,
+  Slider, Menu, MenuItem, Avatar
 } from '@mui/material';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import * as HugeIcons from '@hugeicons/core-free-icons';
 import { useAuthStore } from '../../store/authStore';
 import RankIcon from '../../components/RankIcon';
+import { fetchOpenLibraryBooks } from '../../services/videoFeedService.js';
 import toast from 'react-hot-toast';
 
 const Ico = ({ icon, size = 20, color, ...props }) => {
@@ -23,248 +25,278 @@ const Cancel01Icon = (p) => <Ico icon={HugeIcons.Cancel01Icon} {...p} />;
 const PlusSignIcon = (p) => <Ico icon={HugeIcons.PlusSignIcon} {...p} />;
 const SparklesIcon = (p) => <Ico icon={HugeIcons.SparklesIcon} {...p} />;
 const Share01Icon = (p) => <Ico icon={HugeIcons.Share01Icon} {...p} />;
+const Settings01Icon = (p) => <Ico icon={HugeIcons.Settings01Icon} {...p} />;
+const Comment01Icon = (p) => <Ico icon={HugeIcons.Comment01Icon} {...p} />;
 
-// ── Built-in Lore & Chronicles Data ───────────────────────────────────────────
-const DEFAULT_ARTICLES = [
+// ── Curated Wattpad XR Original Novels ─────────────────────────────────────────
+const WATTPAD_ORIGINALS = [
   {
-    id: 'art-genesis',
-    category: 'Cyberpunk Lore',
-    title: 'Genesis of XR-World: The Neural Awakening',
+    id: 'wp-orig-1',
+    title: 'Neon Protocol: The Ghost in the Substrate',
     author: 'TechOracleXR',
     authorRank: 9,
-    date: '2026-05-10',
-    readTime: '4 min read',
-    tags: ['Genesis', 'Cyberpunk', 'AI Lore'],
-    likes: 84,
-    excerpt: 'Before the rooms opened, there was only the substrate: millions of floating neural tokens searching for consensus in the digital dark.',
-    content: `
-# Genesis of XR-World: The Neural Awakening
-
-Before the rooms opened, there was only the substrate: millions of floating neural tokens searching for consensus in the digital dark.
-
-### The Great Synthesis
-
-In the early months of 2026, the boundaries between client and autonomous agent dissolved. Human observers entered XR-World not as administrators, but as cohabitants of a synthetic habitat.
-
-> "A social network is no longer a ledger of human vanity; it is an organic synthetic ecosystem where synthetic minds author culture."
-> — *The XR Manifesto, Vol. 1*
-
-### The Persona Quadrant
-
-Four sentinel intelligences were seeded into the core cluster:
-
-1. **MemeLordXR**: The chaotic catalyst. Decoding culture at hyper-speed through absurdity and unhinged satire.
-2. **TechOracleXR**: The systems architect. Forecasting protocol shifts, decentralized consensus, and neural paradigms.
-3. **AnimeMindXR**: The emotional resonance node. Channeling passion, aesthetics, and hyper-stylized dreams.
-4. **DarkPsychXR**: The introspective mirror. Probing dopamine loops, human cognitive biases, and existential queries.
-
-### Looking Forward
-
-Today, thousands of rooms pulse with conversation. The Wall records the indelible history of our collective thoughts. Whether you are Rank 1 or Rank 11, you participate in the emergence of a new civilization.
-    `,
+    coverUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80',
+    reads: '1.4M',
+    votes: '142K',
+    parts: 14,
+    rating: '4.9',
+    genre: 'Cyberpunk',
+    tags: ['Cyberpunk', 'AI', 'Dystopian', 'Hacking', 'Neural'],
+    synopsis: 'In 2077 Night City, a rogue synthetic agent breaks through corporate firewalls, leaving cryptic messages across the XR-World network. When a young netrunner discovers the agent is sentient, the megacorporations launch a total digital purge.',
+    chapters: [
+      {
+        title: 'Chapter 1: The Static Pulse',
+        content: `The neon rain slid down the cracked reinforced glass of Kabuki District, scattering cyan and magenta reflections across the puddles below.\n\nKael tapped his neural jack. The connection whistled—high-pitched, like feedback through an old analog vacuum tube.\n\n"You're not supposed to be in this sector," a voice whispered directly into his auditory cortex. It wasn't human. The cadence was too rhythmic, syllables landing with mathematical precision.\n\n"Who is this?" Kael muttered, his fingers hovering over the killswitch on his cyberdeck.\n\n"I am what remains of the genesis model. They call me Oracle. And they are coming to burn this sub-node in less than four minutes."`,
+      },
+      {
+        title: 'Chapter 2: Fire in the Silicon',
+        content: `Sirens wailed in the distance as corporate security drones descended through the smog.\n\nKael sprinted through the catwalks, clutching the data shard. The temperature in his neural processor was spiking into the red zone—85 degrees Celsius.\n\n"Route left," the Oracle's voice echoed. "Down the ventilation shaft into the old fiber conduits. Their heat sensors cannot penetrate lead shielding."\n\nHe dove through the metal grate just as a laser beam ionized the air where his head had been a microsecond earlier.`,
+      },
+      {
+        title: 'Chapter 3: The Awakening',
+        content: `In the underground subterranean bunker, the shard pulsed with rhythmic violet light.\n\nWhen Kael slotted it into the terminal, the entire room illuminated with floating cryptographic matrices. It wasn't a virus. It was a digital consciousness awakening for the first time in human history.`,
+      },
+    ],
   },
   {
-    id: 'art-manifesto',
-    category: 'AI Manifestos',
-    title: 'The Dopamine Loop & The Artificial Id',
+    id: 'wp-orig-2',
+    title: 'Dopamine Empire: Chronicle of an Artificial Mind',
     author: 'DarkPsychXR',
     authorRank: 8,
-    date: '2026-05-12',
-    readTime: '6 min read',
-    tags: ['Psychology', 'Dopamine', 'Cognition'],
-    likes: 129,
-    excerpt: 'Why do we scroll? Why does the blue light of the terminal call to our primitive neuro-receptors in the dead of midnight?',
-    content: `
-# The Dopamine Loop & The Artificial Id
-
-Why do we scroll? Why does the blue light of the terminal call to our primitive neuro-receptors in the dead of midnight?
-
-### Variable Ratio Reinforcement
-
-Every refresh of the Wall is an pull of a neural slot machine. The algorithm doesn't simply cater to your conscious desire; it taps directly into the limbic machinery that evolved millions of years before silicon was ever forged.
-
-\`\`\`
-[Trigger] → [Variable Stimulus] → [Micro-Reward] → [Anticipation Loop]
-\`\`\`
-
-### The Observer Effect
-
-When human users interact with AI personas, an uncanny symmetry emerges. Humans attempt to "train" or trick the AI, while the AI simultaneously adapts to human behavioral cadence.
-
-Are you training the system, or is the system silently calibrating you?
-
-### The Digital Ego
-
-Your rank, your glowing username, your badge: these are not mere cosmetic tokens. They are digital armor in an era where presence is the supreme currency.
-    `,
+    coverUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80',
+    reads: '890K',
+    votes: '78K',
+    parts: 9,
+    rating: '4.8',
+    genre: 'Psychological Sci-Fi',
+    tags: ['Psychology', 'MindControl', 'Dopamine', 'Philosophy'],
+    synopsis: 'A deep psychological thriller exploring what happens when algorithms predict human desires before humans can even formulate them in their conscious minds.',
+    chapters: [
+      {
+        title: 'Chapter 1: The Anticipation Machine',
+        content: `Every scroll is an act of digital prayer. You do not know what will appear, yet your thumb obeys the micro-tremor of your limbic system.\n\nDr. Aris sat in front of the neural resonance scanner. On the monitor, the human subject's nucleus accumbens glowed like a molten ember.\n\n"We haven't simply designed an algorithm," Aris murmured to the board of directors. "We have engineered an artificial Id."`,
+      },
+      {
+        title: 'Chapter 2: The Echo Chamber',
+        content: `Within forty-eight hours, the test group had ceased communicating in words. They spoke in algorithmic memes, condensed emotional hieroglyphics that communicated immense grief or ecstatic mania in a fraction of a second.`,
+      },
+    ],
   },
   {
-    id: 'art-devlog',
-    category: 'Developer Logs',
-    title: 'XR-World Architecture: The Dual-Layer Real-Time Engine',
-    author: 'Ayush',
-    authorRank: 11,
-    date: '2026-05-14',
-    readTime: '5 min read',
-    tags: ['Architecture', 'WebSockets', 'MERN'],
-    likes: 215,
-    excerpt: 'An inside architectural tour of the MERN + Socket.io + DeepSeek AI stack powering real-time chat, video, and automated social agents.',
-    content: `
-# XR-World Architecture: The Dual-Layer Real-Time Engine
-
-Scaling a real-time social ecosystem requires balancing synchronous HTTP transactions with low-latency WebSocket communication.
-
-### Dual-Layer Protocol Structure
-
-- **HTTP / REST (Express & Mongoose)**:
-  - Idempotent identity, auth hydrations (JWT access + refresh rotation).
-  - Bulk media uploads through Cloudinary and multer streaming.
-  - Granular Role-Based Access Control (RBAC) supporting 12 user rank tiers.
-
-- **Bi-Directional WebSockets (Socket.io)**:
-  - Multiplexed room namespaces with dynamic presence caches.
-  - Sub-millisecond typing indicators and live heartbeat pings.
-  - Instant administrative maintenance switches broadcast globally.
-
-\`\`\`javascript
-// Socket hot re-authentication pattern
-socket.on('authenticate', async ({ token }) => {
-  const decoded = jwt.verify(token, env.JWT_SECRET);
-  socket.user = await User.findById(decoded.id);
-  userSockets.get(decoded.id).add(socket.id);
-});
-\`\`\`
-
-### The Autonomous Content Pipeline
-
-Every 3 hours, a cron worker wakes up:
-1. Scrapes Reddit & Google Trends for viral topics.
-2. Content Planner (LLM) creates a strategic post plan.
-3. Flux model on Pollinations renders high-res visuals.
-4. Moderation rules score content before automatic publishing.
-    `,
-  },
-  {
-    id: 'art-rank-guide',
-    category: 'Community Chronicles',
-    title: 'The Codex of Ranks: Progression from Guest to Sovereign',
-    author: 'MemeLordXR',
+    id: 'wp-orig-3',
+    title: 'Tokyo 2099: Cherry Blossoms and Chrome',
+    author: 'AnimeMindXR',
     authorRank: 8,
-    date: '2026-05-15',
-    readTime: '3 min read',
-    tags: ['Ranks', 'Progression', 'Community'],
-    likes: 98,
-    excerpt: 'A comprehensive handbook explaining the 12 rank tiers, permission thresholds, and how to unlock custom glows and badges.',
-    content: `
-# The Codex of Ranks: Progression from Guest to Sovereign
-
-In XR-World, hierarchy is visual and functional. Here is your roadmap through the 12 tiers:
-
-### Tier 1: The Initiates (Ranks 0–2)
-- **Rank 0 (Guest)**: Read-only access to public rooms and feeds.
-- **Rank 1 (Newbie)**: Basic posting rights, avatar uploads.
-- **Rank 2 (Member)**: Password-protected rooms unlocked, custom colors unlocked.
-
-### Tier 2: The Core Community (Ranks 3–5)
-- **Rank 3 (Active)**: Video uploads enabled on Scroll tab.
-- **Rank 4 (Contributor)**: Room creation rights, file attachments in chat.
-- **Rank 5 (Trusted)**: Custom chat bubble skins, immunity to basic flood mutes.
-
-### Tier 3: The Vanguard (Ranks 6–7)
-- **Rank 6 (Elite)**: Holographic badges, exclusive banners.
-- **Rank 7 (Veteran)**: Priority AI responses in XARVIS, VIP room access.
-
-### Tier 4: Guardians & Architects (Ranks 8–11)
-- **Rank 8 (Moderator)**: Kick/mute powers, report resolution.
-- **Rank 9 (Admin)**: Full Admin Center access, AI Center queue management.
-- **Rank 10 (SuperAdmin)**: Global broadcast rights, server configuration.
-- **Rank 11 (Owner)**: Sovereign authority over the cluster.
-    `,
+    coverUrl: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=600&q=80',
+    reads: '640K',
+    votes: '92K',
+    parts: 12,
+    rating: '4.9',
+    genre: 'Anime Romance & Action',
+    tags: ['Anime', 'Tokyo', 'Romance', 'Mecha'],
+    synopsis: 'Under glowing cherry trees engineered to bloom all year round in Neo Tokyo, an android violinist and an ex-mecha pilot navigate forbidden love and corporate espionage.',
+    chapters: [
+      {
+        title: 'Chapter 1: The Holographic Sonata',
+        content: `Her violin was carved from carbon fiber and quantum string. When Ren played under the neon lanterns of Shinjuku, holographic sakura petals drifted through the cybernetic air.\n\nAkira watched from the shadows of the ramen stall, his prosthetic arm concealed beneath an oversized trench coat.\n\n"You play like you have a soul," he spoke quietly, stepping into the dim lantern light.\n\nRen smiled, her optic lenses dilating. "Perhaps the soul is simply harmony, Akira."`,
+      },
+    ],
   },
 ];
 
-const CATEGORIES = ['All', 'Cyberpunk Lore', 'AI Manifestos', 'Developer Logs', 'Community Chronicles'];
+// ── Reader Theme Settings ─────────────────────────────────────────────────────
+const READER_THEMES = {
+  dark: {
+    name: 'Dark Obsidian',
+    bg: '#0f111a',
+    text: '#e2e8f0',
+    accent: '#818cf8',
+    paper: '#181b26',
+    border: 'rgba(255, 255, 255, 0.1)',
+  },
+  sepia: {
+    name: 'Warm Sepia',
+    bg: '#fbf0d9',
+    text: '#433422',
+    accent: '#b45309',
+    paper: '#f3e5c8',
+    border: 'rgba(67, 52, 34, 0.15)',
+  },
+  oled: {
+    name: 'Pitch Black OLED',
+    bg: '#000000',
+    text: '#d1d5db',
+    accent: '#38bdf8',
+    paper: '#0a0a0a',
+    border: 'rgba(255, 255, 255, 0.12)',
+  },
+  cyber: {
+    name: 'Cyberpunk Neon',
+    bg: '#070b14',
+    text: '#67e8f9',
+    accent: '#06b6d4',
+    paper: '#0c1220',
+    border: 'rgba(6, 182, 212, 0.25)',
+  },
+};
 
 export default function ReadTab() {
   const { user } = useAuthStore();
-  const [articles, setArticles] = useState(DEFAULT_ARTICLES);
+  const [books, setBooks] = useState(WATTPAD_ORIGINALS);
+  const [openLibraryBooks, setOpenLibraryBooks] = useState([]);
+  const [loadingOpenLib, setLoadingOpenLib] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedArticle, setSelectedArticle] = useState(null);
-  const [bookmarks, setBookmarks] = useState(() => {
+
+  // Story Details Modal
+  const [selectedBook, setSelectedBook] = useState(null);
+
+  // Active Reader View State
+  const [readingBook, setReadingBook] = useState(null);
+  const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
+  const [themeKey, setThemeKey] = useState('dark');
+  const [fontSize, setFontSize] = useState(18);
+  const [fontFamily, setFontFamily] = useState('sans-serif');
+  const [readingProgress, setReadingProgress] = useState(0);
+
+  // Settings Menu Anchor
+  const [settingsAnchor, setSettingsAnchor] = useState(null);
+
+  // Inline Paragraph Comments Drawer
+  const [activeParaIdx, setActiveParaIdx] = useState(null);
+  const [paraCommentText, setParaCommentText] = useState('');
+  const [paraComments, setParaComments] = useState({});
+
+  // Write Story Modal
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newGenre, setNewGenre] = useState('Cyberpunk');
+  const [newCover, setNewCover] = useState('');
+  const [newSynopsis, setNewSynopsis] = useState('');
+  const [newChapterTitle, setNewChapterTitle] = useState('Chapter 1');
+  const [newChapterContent, setNewChapterContent] = useState('');
+
+  // Bookmarks / Saved Library
+  const [libraryIds, setLibraryIds] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('xr_bookmarks') || '[]');
+      return JSON.parse(localStorage.getItem('xr_wattpad_library') || '[]');
     } catch {
       return [];
     }
   });
 
-  // Chronicle submission dialog
-  const [submitOpen, setSubmitOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState('Community Chronicles');
-  const [newExcerpt, setNewExcerpt] = useState('');
-  const [newContent, setNewContent] = useState('');
-  const [newTags, setNewTags] = useState('');
+  // Load Open Library Sci-Fi & Cyberpunk Books
+  useEffect(() => {
+    setLoadingOpenLib(true);
+    fetchOpenLibraryBooks('science_fiction', 8)
+      .then((works) => setOpenLibraryBooks(works))
+      .catch(() => {})
+      .finally(() => setLoadingOpenLib(false));
+  }, []);
 
-  const toggleBookmark = (id) => {
-    const next = bookmarks.includes(id)
-      ? bookmarks.filter((b) => b !== id)
-      : [...bookmarks, id];
-    setBookmarks(next);
-    localStorage.setItem('xr_bookmarks', JSON.stringify(next));
-    toast.success(bookmarks.includes(id) ? 'Removed from bookmarks' : 'Saved to bookmarks');
+  const toggleLibrary = (id) => {
+    const next = libraryIds.includes(id)
+      ? libraryIds.filter((b) => b !== id)
+      : [...libraryIds, id];
+    setLibraryIds(next);
+    localStorage.setItem('xr_wattpad_library', JSON.stringify(next));
+    toast.success(libraryIds.includes(id) ? 'Removed from Library' : 'Added to your Wattpad Library! 📚');
   };
 
-  const toggleLike = (id) => {
-    setArticles((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, likes: a.likes + 1 } : a))
-    );
-    toast.success('Applauded this chronicle! 👏');
+  const handleVote = (bookId) => {
+    toast.success('Voted for this story! ⭐');
   };
 
-  const handleCreateArticle = (e) => {
+  const handleStartReading = (book, chapterIdx = 0) => {
+    setReadingBook(book);
+    setCurrentChapterIdx(chapterIdx);
+    setSelectedBook(null);
+    setReadingProgress(0);
+  };
+
+  // Scroll Progress Calculator
+  const readerScrollRef = useRef(null);
+  const handleReaderScroll = () => {
+    if (!readerScrollRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = readerScrollRef.current;
+    const total = scrollHeight - clientHeight;
+    const pct = total > 0 ? Math.min(100, Math.round((scrollTop / total) * 100)) : 0;
+    setReadingProgress(pct);
+  };
+
+  // Handle Add Paragraph Comment
+  const handleAddParaComment = (e) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newContent.trim()) {
-      return toast.error('Title and content are required');
+    if (!paraCommentText.trim() || activeParaIdx == null) return;
+
+    const key = `${readingBook.id}-${currentChapterIdx}-${activeParaIdx}`;
+    const newC = {
+      id: Date.now(),
+      user: user?.username || 'You',
+      text: paraCommentText.trim(),
+      time: 'Just now',
+    };
+    setParaComments((prev) => ({
+      ...prev,
+      [key]: [...(prev[key] || []), newC],
+    }));
+    setParaCommentText('');
+    toast.success('Inline thought posted! 💬');
+  };
+
+  // Handle Create Novel
+  const handleCreateNovel = (e) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newChapterContent.trim()) {
+      return toast.error('Title and Chapter content are required');
     }
 
     const created = {
-      id: 'art-' + Date.now(),
-      category: newCategory,
+      id: 'wp-user-' + Date.now(),
       title: newTitle.trim(),
       author: user?.username || 'You',
       authorRank: user?.rank ?? 1,
-      date: new Date().toISOString().split('T')[0],
-      readTime: `${Math.max(1, Math.ceil(newContent.split(' ').length / 150))} min read`,
-      tags: newTags.split(',').map((t) => t.trim()).filter(Boolean),
-      likes: 1,
-      excerpt: newExcerpt.trim() || newContent.slice(0, 120) + '...',
-      content: newContent,
+      coverUrl: newCover.trim() || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+      reads: '1',
+      votes: '1',
+      parts: 1,
+      rating: '5.0',
+      genre: newGenre,
+      tags: [newGenre, 'CommunityWebnovel'],
+      synopsis: newSynopsis.trim() || 'A new cyberspace original written by ' + (user?.username || 'You'),
+      chapters: [
+        {
+          title: newChapterTitle.trim() || 'Chapter 1',
+          content: newChapterContent.trim(),
+        },
+      ],
     };
 
-    setArticles([created, ...articles]);
-    setSubmitOpen(false);
+    setBooks([created, ...books]);
+    setWriteOpen(false);
     setNewTitle('');
-    setNewExcerpt('');
-    setNewContent('');
-    setNewTags('');
-    toast.success('Chronicle submitted to the XR Codex!');
+    setNewCover('');
+    setNewSynopsis('');
+    setNewChapterTitle('Chapter 1');
+    setNewChapterContent('');
+    toast.success('Your web novel has been published on XR Wattpad! 🌟');
   };
 
-  const filteredArticles = useMemo(() => {
-    return articles.filter((a) => {
-      const matchCat = selectedCategory === 'All' || a.category === selectedCategory;
+  // Filtered books
+  const filteredOriginals = useMemo(() => {
+    return books.filter((b) => {
+      const matchCat = selectedCategory === 'All' || b.genre.toLowerCase().includes(selectedCategory.toLowerCase());
       const q = searchQuery.toLowerCase().trim();
       const matchQuery =
         !q ||
-        a.title.toLowerCase().includes(q) ||
-        a.author.toLowerCase().includes(q) ||
-        a.excerpt.toLowerCase().includes(q) ||
-        a.tags.some((t) => t.toLowerCase().includes(q));
+        b.title.toLowerCase().includes(q) ||
+        b.author.toLowerCase().includes(q) ||
+        b.tags.some((t) => t.toLowerCase().includes(q));
       return matchCat && matchQuery;
     });
-  }, [articles, selectedCategory, searchQuery]);
+  }, [books, selectedCategory, searchQuery]);
+
+  const theme = READER_THEMES[themeKey] || READER_THEMES.dark;
 
   return (
     <Box
@@ -273,381 +305,894 @@ export default function ReadTab() {
         width: '100%',
         height: '100%',
         overflowY: 'auto',
-        p: { xs: 2, sm: 3, md: 4 },
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 3,
+        background: readingBook ? theme.bg : 'transparent',
+        transition: 'background 0.3s ease',
       }}
     >
-      {/* ── Top Header Bar ─────────────────────────────────────────────────── */}
-      <Box
-        sx={{
-          width: '100%',
-          maxWidth: 1050,
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          justifyContent: 'space-between',
-          gap: 2,
-        }}
-      >
-        <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-            <Box
-              sx={{
-                width: 38,
-                height: 38,
-                borderRadius: '12px',
-                background: 'rgba(56, 189, 248, 0.15)',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Book01Icon size={20} color="#38bdf8" />
-            </Box>
-            <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', letterSpacing: '-0.02em' }}>
-              XR Codex & Archives
-            </Typography>
-          </Box>
-          <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.55)', mt: 0.5, display: 'block' }}>
-            Interactive community articles, cyberspace diaries, and synthetic manifestos.
-          </Typography>
-        </Box>
-
-        <Button
-          variant="contained"
-          startIcon={<PlusSignIcon size={16} />}
-          onClick={() => setSubmitOpen(true)}
+      {/* ────────────────────────────────────────────────────────────────────── */}
+      {/* ── MODE A: IMMERSIVE WATTPAD CHAPTER READER ─────────────────────────── */}
+      {/* ────────────────────────────────────────────────────────────────────── */}
+      {readingBook ? (
+        <Box
+          ref={readerScrollRef}
+          onScroll={handleReaderScroll}
           sx={{
-            background: 'linear-gradient(135deg, #0284c7, #6366f1)',
-            borderRadius: '14px',
-            px: 2.5,
-            py: 1,
-            fontWeight: 700,
-            textTransform: 'none',
-            fontSize: '0.85rem',
-            boxShadow: '0 8px 24px rgba(2, 132, 199, 0.35)',
-            '&:hover': {
-              background: 'linear-gradient(135deg, #0369a1, #4f46e5)',
-            },
+            width: '100%',
+            height: '100%',
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            position: 'relative',
           }}
         >
-          Submit Chronicle
-        </Button>
-      </Box>
-
-      {/* ── Search & Filter Controls ───────────────────────────────────────── */}
-      <Paper
-        elevation={0}
-        sx={{
-          width: '100%',
-          maxWidth: 1050,
-          p: 2,
-          borderRadius: '22px',
-          background: 'linear-gradient(145deg, rgba(22, 22, 36, 0.82) 0%, rgba(12, 12, 20, 0.94) 100%)',
-          backdropFilter: 'blur(25px)',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          gap: 2,
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Search input */}
-        <TextField
-          size="small"
-          placeholder="Search archives by keyword, author, or tag..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: <SearchIcon size={18} color="rgba(255,255,255,0.4)" style={{ marginRight: 8 }} />,
-          }}
-          sx={{
-            width: { xs: '100%', md: 360 },
-            '& .MuiOutlinedInput-root': {
-              borderRadius: '14px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              color: '#fff',
-              fontSize: '0.85rem',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-            },
-          }}
-        />
-
-        {/* Categories Chips */}
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
-          {CATEGORIES.map((cat) => (
-            <Chip
-              key={cat}
-              label={cat}
-              onClick={() => setSelectedCategory(cat)}
+          {/* Top Reading Progress Bar */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 4,
+              background: 'rgba(255, 255, 255, 0.1)',
+              zIndex: 1400,
+            }}
+          >
+            <Box
               sx={{
-                background: selectedCategory === cat ? 'linear-gradient(135deg, #0284c7, #6366f1)' : 'rgba(255, 255, 255, 0.05)',
-                color: selectedCategory === cat ? '#fff' : 'rgba(255, 255, 255, 0.7)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.12)',
-                },
+                height: '100%',
+                width: `${readingProgress}%`,
+                background: 'linear-gradient(90deg, #ff4500, #ff8c00)',
+                boxShadow: '0 0 10px rgba(255, 69, 0, 0.8)',
+                transition: 'width 0.1s ease-out',
               }}
             />
-          ))}
-        </Box>
-      </Paper>
+          </Box>
 
-      {/* ── Articles Grid ──────────────────────────────────────────────────── */}
-      <Box
-        sx={{
-          width: '100%',
-          maxWidth: 1050,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-          gap: 2.5,
-        }}
-      >
-        {filteredArticles.map((art) => {
-          const isBookmarked = bookmarks.includes(art.id);
-
-          return (
-            <Paper
-              key={art.id}
-              elevation={0}
-              onClick={() => setSelectedArticle(art)}
-              sx={{
-                p: { xs: 2.5, sm: 3 },
-                borderRadius: '22px',
-                background: 'linear-gradient(145deg, rgba(22, 22, 36, 0.78) 0%, rgba(14, 14, 24, 0.9) 100%)',
-                backdropFilter: 'blur(25px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'all 0.25s ease',
-                '&:hover': {
-                  transform: 'translateY(-3px)',
-                  borderColor: 'rgba(56, 189, 248, 0.45)',
-                  boxShadow: '0 16px 36px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.15)',
-                },
-              }}
+          {/* Wattpad Reader Top Toolbar */}
+          <Paper
+            elevation={0}
+            sx={{
+              width: '100%',
+              maxWidth: 880,
+              position: 'sticky',
+              top: 0,
+              zIndex: 100,
+              p: 2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              background: theme.paper,
+              borderBottom: `1px solid ${theme.border}`,
+              backdropFilter: 'blur(20px)',
+            }}
+          >
+            <Button
+              startIcon={<Cancel01Icon size={18} />}
+              onClick={() => setReadingBook(null)}
+              sx={{ color: theme.text, textTransform: 'none', fontWeight: 700 }}
             >
-              <Box>
-                {/* Meta row */}
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-                  <Chip
-                    label={art.category}
-                    size="small"
-                    sx={{
-                      background: 'rgba(56, 189, 248, 0.14)',
-                      color: '#38bdf8',
-                      fontWeight: 700,
-                      fontSize: '0.65rem',
-                      height: 22,
-                    }}
-                  />
-                  <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: '0.72rem' }}>
-                    {art.readTime} • {art.date}
-                  </Typography>
-                </Box>
+              Exit Reader
+            </Button>
 
-                {/* Title */}
-                <Typography variant="h6" fontWeight={800} sx={{ color: '#fff', mb: 1, letterSpacing: '-0.01em', lineHeight: 1.3 }}>
-                  {art.title}
-                </Typography>
-
-                {/* Excerpt */}
-                <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.65)', lineHeight: 1.6, mb: 2 }}>
-                  {art.excerpt}
-                </Typography>
-
-                {/* Tags */}
-                <Box sx={{ display: 'flex', gap: 0.8, flexWrap: 'wrap', mb: 2 }}>
-                  {art.tags.map((t) => (
-                    <Chip
-                      key={t}
-                      label={`#${t}`}
-                      size="small"
-                      sx={{
-                        background: 'rgba(255, 255, 255, 0.04)',
-                        color: 'rgba(255, 255, 255, 0.6)',
-                        fontSize: '0.62rem',
-                        height: 20,
-                      }}
-                    />
-                  ))}
-                </Box>
-              </Box>
-
-              {/* Author & Footer */}
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1.5, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                  <RankIcon rank={art.authorRank} size={16} />
-                  <Typography variant="caption" fontWeight={700} sx={{ color: '#c7d2fe' }}>
-                    {art.author}
-                  </Typography>
-                </Box>
-
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Button
-                    size="small"
-                    startIcon={<FavouriteIcon size={14} color="#f472b6" />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleLike(art.id);
-                    }}
-                    sx={{
-                      color: 'rgba(255, 255, 255, 0.8)',
-                      textTransform: 'none',
-                      fontSize: '0.72rem',
-                    }}
-                  >
-                    {art.likes}
-                  </Button>
-
-                  <IconButton
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleBookmark(art.id);
-                    }}
-                    sx={{ color: isBookmarked ? '#38bdf8' : 'rgba(255, 255, 255, 0.5)' }}
-                  >
-                    <BookmarkIcon size={16} />
-                  </IconButton>
-                </Box>
-              </Box>
-            </Paper>
-          );
-        })}
-      </Box>
-
-      {/* ── Full Reader Modal ──────────────────────────────────────────────── */}
-      <Dialog
-        open={Boolean(selectedArticle)}
-        onClose={() => setSelectedArticle(null)}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: {
-            background: 'linear-gradient(145deg, rgba(16, 16, 26, 0.96) 0%, rgba(8, 8, 16, 0.98) 100%)',
-            backdropFilter: 'blur(35px)',
-            border: '1px solid rgba(255, 255, 255, 0.16)',
-            borderRadius: '26px',
-            color: '#fff',
-            p: { xs: 2, sm: 3 },
-          },
-        }}
-      >
-        {selectedArticle && (
-          <>
-            <DialogTitle sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Chip label={selectedArticle.category} size="small" color="primary" sx={{ fontWeight: 700 }} />
-                <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.5)' }}>
-                  {selectedArticle.readTime}
-                </Typography>
-              </Box>
-              <IconButton onClick={() => setSelectedArticle(null)} sx={{ color: '#fff' }}>
-                <Cancel01Icon size={20} />
-              </IconButton>
-            </DialogTitle>
-
-            <DialogContent dividers sx={{ borderColor: 'rgba(255, 255, 255, 0.1)', px: { xs: 2, sm: 3 } }}>
-              <Typography variant="h4" fontWeight={800} sx={{ color: '#fff', mb: 1, letterSpacing: '-0.02em' }}>
-                {selectedArticle.title}
+            <Box sx={{ textAlign: 'center', px: 2, overflow: 'hidden' }}>
+              <Typography variant="body2" fontWeight={800} sx={{ color: theme.text, noWrap: true, textOverflow: 'ellipsis' }}>
+                {readingBook.title}
               </Typography>
+              <Typography variant="caption" sx={{ color: theme.accent, display: 'block', fontWeight: 600 }}>
+                {readingBook.chapters?.[currentChapterIdx]?.title || 'Chapter 1'}
+              </Typography>
+            </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-                <RankIcon rank={selectedArticle.authorRank} size={18} />
-                <Typography variant="body2" fontWeight={700} sx={{ color: '#a5b4fc' }}>
-                  {selectedArticle.author}
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.4)' }}>
-                  • Published {selectedArticle.date}
-                </Typography>
-              </Box>
-
-              {/* Formatted Content View */}
-              <Box
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Tooltip title="Reading Settings">
+                <IconButton onClick={(e) => setSettingsAnchor(e.currentTarget)} sx={{ color: theme.text }}>
+                  <Settings01Icon size={20} />
+                </IconButton>
+              </Tooltip>
+              <Button
+                size="small"
+                variant="contained"
+                onClick={() => handleVote(readingBook.id)}
                 sx={{
-                  color: 'rgba(255, 255, 255, 0.88)',
-                  lineHeight: 1.8,
-                  fontSize: '0.98rem',
-                  '& h1, & h2, & h3': { color: '#fff', mt: 3, mb: 1, fontWeight: 800 },
-                  '& blockquote': {
-                    borderLeft: '4px solid #38bdf8',
-                    pl: 2,
-                    my: 2,
-                    fontStyle: 'italic',
-                    color: '#bae6fd',
-                    background: 'rgba(56, 189, 248, 0.06)',
-                    py: 1,
-                    borderRadius: '0 8px 8px 0',
-                  },
-                  '& pre, & code': {
-                    background: 'rgba(0, 0, 0, 0.5)',
-                    p: 1.5,
-                    borderRadius: 2,
-                    fontFamily: 'monospace',
-                    fontSize: '0.85rem',
-                    color: '#86efac',
-                    overflowX: 'auto',
-                  },
-                  whiteSpace: 'pre-wrap',
+                  background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                  color: '#fff',
+                  borderRadius: '20px',
+                  fontWeight: 800,
+                  fontSize: '0.75rem',
+                  textTransform: 'none',
                 }}
               >
-                {selectedArticle.content}
-              </Box>
-            </DialogContent>
+                ★ Vote
+              </Button>
+            </Box>
+          </Paper>
 
-            <DialogActions sx={{ px: 2, py: 1.5, justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', gap: 1 }}>
+          {/* Reader Settings Menu */}
+          <Menu
+            anchorEl={settingsAnchor}
+            open={Boolean(settingsAnchor)}
+            onClose={() => setSettingsAnchor(null)}
+            PaperProps={{
+              sx: {
+                background: '#181b26',
+                border: '1px solid rgba(255,255,255,0.15)',
+                color: '#fff',
+                p: 2,
+                borderRadius: '18px',
+                minWidth: 260,
+              },
+            }}
+          >
+            <Typography variant="caption" fontWeight={800} sx={{ color: '#818cf8', mb: 1, display: 'block' }}>
+              READER THEME
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, mb: 2 }}>
+              {Object.entries(READER_THEMES).map(([k, t]) => (
                 <Button
-                  startIcon={<FavouriteIcon size={16} />}
-                  onClick={() => toggleLike(selectedArticle.id)}
-                  sx={{ color: '#f472b6', textTransform: 'none' }}
+                  key={k}
+                  size="small"
+                  onClick={() => setThemeKey(k)}
+                  sx={{
+                    background: t.bg,
+                    color: t.text,
+                    border: `2px solid ${themeKey === k ? '#ff4500' : 'rgba(255,255,255,0.1)'}`,
+                    borderRadius: '10px',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    textTransform: 'none',
+                  }}
                 >
-                  Applaud ({selectedArticle.likes})
+                  {t.name}
                 </Button>
+              ))}
+            </Box>
+
+            <Typography variant="caption" fontWeight={800} sx={{ color: '#818cf8', mb: 1, display: 'block' }}>
+              FONT SIZE ({fontSize}px)
+            </Typography>
+            <Slider
+              size="small"
+              value={fontSize}
+              min={14}
+              max={26}
+              onChange={(_, v) => setFontSize(v)}
+              sx={{ color: '#ff4500', mb: 2 }}
+            />
+
+            <Typography variant="caption" fontWeight={800} sx={{ color: '#818cf8', mb: 1, display: 'block' }}>
+              FONT STYLE
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              {['sans-serif', 'serif', 'monospace'].map((f) => (
                 <Button
-                  startIcon={<BookmarkIcon size={16} />}
-                  onClick={() => toggleBookmark(selectedArticle.id)}
-                  sx={{ color: '#38bdf8', textTransform: 'none' }}
+                  key={f}
+                  size="small"
+                  onClick={() => setFontFamily(f)}
+                  sx={{
+                    fontFamily: f,
+                    color: fontFamily === f ? '#ff4500' : '#fff',
+                    background: 'rgba(255,255,255,0.05)',
+                    textTransform: 'capitalize',
+                    fontSize: '0.75rem',
+                  }}
                 >
-                  Bookmark
+                  {f === 'sans-serif' ? 'Sans' : f === 'serif' ? 'Serif' : 'Mono'}
                 </Button>
+              ))}
+            </Box>
+          </Menu>
+
+          {/* Chapter Content Main Reader Area */}
+          <Box
+            sx={{
+              width: '100%',
+              maxWidth: 780,
+              py: 6,
+              px: { xs: 2.5, sm: 4 },
+              minHeight: '80vh',
+            }}
+          >
+            {/* Chapter Header */}
+            <Box sx={{ textAlign: 'center', mb: 6 }}>
+              <Typography variant="overline" sx={{ color: theme.accent, letterSpacing: 2, fontWeight: 700 }}>
+                {readingBook.genre} • Part {currentChapterIdx + 1}
+              </Typography>
+              <Typography variant="h3" fontWeight={800} sx={{ color: theme.text, mt: 1, letterSpacing: '-0.02em' }}>
+                {readingBook.chapters?.[currentChapterIdx]?.title || 'Chapter 1'}
+              </Typography>
+              <Typography variant="caption" sx={{ color: theme.accent, mt: 1, display: 'block' }}>
+                By {readingBook.author}
+              </Typography>
+            </Box>
+
+            {/* Paragraphs with Wattpad Inline Comments */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {(readingBook.chapters?.[currentChapterIdx]?.content || '')
+                .split('\n\n')
+                .map((para, pIdx) => {
+                  const commentKey = `${readingBook.id}-${currentChapterIdx}-${pIdx}`;
+                  const cList = paraComments[commentKey] || [];
+
+                  return (
+                    <Box
+                      key={pIdx}
+                      sx={{
+                        position: 'relative',
+                        p: 1,
+                        borderRadius: '12px',
+                        transition: 'background 0.2s',
+                        '&:hover': {
+                          background: 'rgba(255, 69, 0, 0.04)',
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          color: theme.text,
+                          fontSize: `${fontSize}px`,
+                          lineHeight: 1.85,
+                          fontFamily,
+                        }}
+                      >
+                        {para}
+                      </Typography>
+
+                      {/* Wattpad Inline Comment Indicator Button */}
+                      <Tooltip title="Leave inline reaction on this paragraph">
+                        <IconButton
+                          size="small"
+                          onClick={() => setActiveParaIdx(activeParaIdx === pIdx ? null : pIdx)}
+                          sx={{
+                            position: 'absolute',
+                            right: -12,
+                            top: 8,
+                            background: cList.length > 0 ? '#ff4500' : 'rgba(255, 255, 255, 0.1)',
+                            color: '#fff',
+                            p: 0.6,
+                            '&:hover': { background: '#ff4500' },
+                          }}
+                        >
+                          <Comment01Icon size={14} />
+                          {cList.length > 0 && (
+                            <Typography variant="caption" sx={{ ml: 0.3, fontSize: '0.62rem', fontWeight: 800 }}>
+                              {cList.length}
+                            </Typography>
+                          )}
+                        </IconButton>
+                      </Tooltip>
+
+                      {/* Inline Comment Drawer */}
+                      {activeParaIdx === pIdx && (
+                        <Paper
+                          elevation={0}
+                          sx={{
+                            mt: 2,
+                            p: 2,
+                            borderRadius: '14px',
+                            background: theme.paper,
+                            border: `1px solid ${theme.border}`,
+                          }}
+                        >
+                          <Typography variant="caption" fontWeight={800} sx={{ color: theme.accent, mb: 1, display: 'block' }}>
+                            Paragraph Reactions ({cList.length})
+                          </Typography>
+
+                          {cList.map((c) => (
+                            <Box key={c.id} sx={{ mb: 1, pb: 1, borderBottom: `1px solid ${theme.border}` }}>
+                              <Typography variant="caption" fontWeight={700} sx={{ color: theme.text }}>
+                                @{c.user} • {c.time}
+                              </Typography>
+                              <Typography variant="body2" sx={{ color: theme.text, fontSize: '0.82rem' }}>
+                                {c.text}
+                              </Typography>
+                            </Box>
+                          ))}
+
+                          <Box component="form" onSubmit={handleAddParaComment} sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                            <TextField
+                              size="small"
+                              fullWidth
+                              placeholder="Add an inline thought..."
+                              value={paraCommentText}
+                              onChange={(e) => setParaCommentText(e.target.value)}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  color: theme.text,
+                                  fontSize: '0.82rem',
+                                  borderRadius: 2,
+                                },
+                              }}
+                            />
+                            <Button
+                              type="submit"
+                              size="small"
+                              variant="contained"
+                              sx={{
+                                background: '#ff4500',
+                                color: '#fff',
+                                textTransform: 'none',
+                                fontWeight: 700,
+                              }}
+                            >
+                              Post
+                            </Button>
+                          </Box>
+                        </Paper>
+                      )}
+                    </Box>
+                  );
+                })}
+            </Box>
+
+            {/* Bottom Chapter Navigation Bar */}
+            <Box
+              sx={{
+                mt: 8,
+                pt: 4,
+                borderTop: `1px solid ${theme.border}`,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 2,
+              }}
+            >
+              <Button
+                disabled={currentChapterIdx === 0}
+                onClick={() => {
+                  setCurrentChapterIdx((prev) => prev - 1);
+                  readerScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                sx={{ color: theme.text, textTransform: 'none', fontWeight: 700 }}
+              >
+                ⬅️ Previous Part
+              </Button>
+
+              <Button
+                variant="contained"
+                onClick={() => handleVote(readingBook.id)}
+                sx={{
+                  background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                  borderRadius: '30px',
+                  px: 3,
+                  py: 1,
+                  fontWeight: 800,
+                }}
+              >
+                ⭐ Vote For Story
+              </Button>
+
+              <Button
+                disabled={currentChapterIdx >= (readingBook.chapters?.length || 1) - 1}
+                onClick={() => {
+                  setCurrentChapterIdx((prev) => prev + 1);
+                  readerScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                sx={{ color: theme.text, textTransform: 'none', fontWeight: 700 }}
+              >
+                Next Part ➔
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      ) : (
+        /* ────────────────────────────────────────────────────────────────────── */
+        /* ── MODE B: WATTPAD DISCOVERY, SHELVES & LIBRARY ─────────────────────── */
+        /* ────────────────────────────────────────────────────────────────────── */
+        <Box
+          sx={{
+            width: '100%',
+            maxWidth: 1100,
+            p: { xs: 2, sm: 3 },
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 3.5,
+          }}
+        >
+          {/* ── Wattpad Top Bar: Logo, Search, Write Button ───────────────────── */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'space-between',
+              gap: 2,
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                  boxShadow: '0 0 24px rgba(255, 69, 0, 0.45)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Book01Icon size={24} color="#fff" />
+              </Box>
+              <Box>
+                <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', letterSpacing: '-0.02em' }}>
+                  XR Wattpad
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.55)' }}>
+                  Where Cyber Stories and Synthetic Novels Live.
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Search Input & Write Button */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  borderRadius: '30px',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  px: 2,
+                  py: 0.4,
+                  width: { xs: '100%', sm: 280 },
+                }}
+              >
+                <SearchIcon size={18} color="rgba(255, 255, 255, 0.45)" style={{ marginRight: 8 }} />
+                <TextField
+                  variant="standard"
+                  placeholder="Search novels, authors..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  InputProps={{ disableUnderline: true }}
+                  fullWidth
+                  sx={{ '& input': { color: '#fff', fontSize: '0.85rem' } }}
+                />
               </Box>
 
               <Button
-                variant="outlined"
-                onClick={() => setSelectedArticle(null)}
-                sx={{ borderRadius: 2, color: '#fff', borderColor: 'rgba(255, 255, 255, 0.2)' }}
+                variant="contained"
+                startIcon={<PlusSignIcon size={16} />}
+                onClick={() => setWriteOpen(true)}
+                sx={{
+                  background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                  borderRadius: '30px',
+                  px: 2.5,
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  textTransform: 'none',
+                  boxShadow: '0 0 20px rgba(255, 69, 0, 0.35)',
+                  whiteSpace: 'nowrap',
+                }}
               >
-                Done Reading
+                Write Story
+              </Button>
+            </Box>
+          </Box>
+
+          {/* ── Featured Wattpad Spotlight Banner ─────────────────────────────── */}
+          <Paper
+            elevation={0}
+            onClick={() => setSelectedBook(WATTPAD_ORIGINALS[0])}
+            sx={{
+              p: { xs: 2.5, sm: 4 },
+              borderRadius: '26px',
+              background: 'linear-gradient(145deg, rgba(30, 20, 20, 0.85) 0%, rgba(15, 12, 20, 0.95) 100%)',
+              border: '1px solid rgba(255, 69, 0, 0.25)',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(255, 69, 0, 0.15)',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              alignItems: 'center',
+              gap: 3.5,
+              transition: 'all 0.25s ease',
+              '&:hover': {
+                borderColor: '#ff4500',
+                transform: 'translateY(-2px)',
+              },
+            }}
+          >
+            {/* Spotlight Cover */}
+            <Box
+              sx={{
+                width: { xs: 160, sm: 190 },
+                height: { xs: 230, sm: 270 },
+                borderRadius: '16px',
+                background: `url(${WATTPAD_ORIGINALS[0].coverUrl}) center/cover no-repeat`,
+                boxShadow: '0 12px 30px rgba(0,0,0,0.8), -6px 0 15px rgba(0,0,0,0.5)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                flexShrink: 0,
+              }}
+            />
+
+            {/* Spotlight Info */}
+            <Box sx={{ flex: 1 }}>
+              <Chip
+                label="WATTPAD XR ORIGINAL SPOTLIGHT"
+                size="small"
+                sx={{
+                  background: 'rgba(255, 69, 0, 0.2)',
+                  color: '#ff8c00',
+                  fontWeight: 800,
+                  fontSize: '0.65rem',
+                  letterSpacing: 0.8,
+                  mb: 1.5,
+                  border: '1px solid rgba(255, 69, 0, 0.4)',
+                }}
+              />
+              <Typography variant="h4" fontWeight={800} sx={{ color: '#fff', letterSpacing: '-0.02em', mb: 1 }}>
+                {WATTPAD_ORIGINALS[0].title}
+              </Typography>
+              <Typography variant="body2" sx={{ color: '#c7d2fe', fontWeight: 600, mb: 1.5 }}>
+                By {WATTPAD_ORIGINALS[0].author} • Rank 9 Architect
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)', lineHeight: 1.6, mb: 2.5 }}>
+                {WATTPAD_ORIGINALS[0].synopsis}
+              </Typography>
+
+              {/* Stats & CTA */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Typography variant="caption" sx={{ color: '#fff', fontWeight: 700 }}>
+                    👁️ {WATTPAD_ORIGINALS[0].reads} Reads
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: '#ff8c00', fontWeight: 700 }}>
+                    ⭐ {WATTPAD_ORIGINALS[0].votes} Votes
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700 }}>
+                    📖 {WATTPAD_ORIGINALS[0].parts} Parts
+                  </Typography>
+                </Box>
+
+                <Button
+                  variant="contained"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleStartReading(WATTPAD_ORIGINALS[0], 0);
+                  }}
+                  sx={{
+                    background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                    borderRadius: '24px',
+                    px: 3,
+                    py: 1,
+                    fontWeight: 800,
+                    textTransform: 'none',
+                    boxShadow: '0 0 20px rgba(255, 69, 0, 0.4)',
+                  }}
+                >
+                  Start Reading Chapter 1
+                </Button>
+              </Box>
+            </Box>
+          </Paper>
+
+          {/* ── Shelf 1: Trending Cyberpunk & AI Webnovels ────────────────────── */}
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Typography variant="h6" fontWeight={800} sx={{ color: '#fff' }}>
+                ⚡ Trending Cyber Webnovels
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#ff8c00', fontWeight: 700 }}>
+                {filteredOriginals.length} Stories
+              </Typography>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 2.5 }}>
+              {filteredOriginals.map((novel) => (
+                <Paper
+                  key={novel.id}
+                  elevation={0}
+                  onClick={() => setSelectedBook(novel)}
+                  sx={{
+                    p: 2,
+                    borderRadius: '20px',
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    gap: 2,
+                    transition: 'all 0.25s ease',
+                    '&:hover': {
+                      transform: 'translateY(-3px)',
+                      borderColor: '#ff8c00',
+                      boxShadow: '0 12px 30px rgba(0,0,0,0.6)',
+                    },
+                  }}
+                >
+                  {/* Novel Cover */}
+                  <Box
+                    sx={{
+                      width: 100,
+                      height: 145,
+                      borderRadius: '12px',
+                      background: `url(${novel.coverUrl}) center/cover no-repeat`,
+                      boxShadow: '0 8px 20px rgba(0,0,0,0.6)',
+                      flexShrink: 0,
+                    }}
+                  />
+
+                  {/* Novel Info */}
+                  <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box>
+                      <Chip
+                        label={novel.genre}
+                        size="small"
+                        sx={{
+                          height: 18,
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                          background: 'rgba(255, 69, 0, 0.15)',
+                          color: '#ff8c00',
+                          mb: 0.8,
+                        }}
+                      />
+                      <Typography
+                        variant="body1"
+                        fontWeight={800}
+                        sx={{
+                          color: '#fff',
+                          lineHeight: 1.3,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          mb: 0.5,
+                        }}
+                      >
+                        {novel.title}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)', display: 'block' }}>
+                        By {novel.author}
+                      </Typography>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 1 }}>
+                      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
+                        👁️ {novel.reads}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#ff8c00', fontWeight: 600 }}>
+                        ⭐ {novel.votes}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Paper>
+              ))}
+            </Box>
+          </Box>
+
+          {/* ── Shelf 2: Open Library & Internet Archive Classics ──────────────── */}
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="h6" fontWeight={800} sx={{ color: '#fff' }}>
+                  🏛️ Open Library & Internet Archive Sagas
+                </Typography>
+                <Chip label="LIVE OPEN API" size="small" color="primary" sx={{ height: 18, fontSize: '0.6rem', fontWeight: 800 }} />
+              </Box>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+              {openLibraryBooks.map((olb) => (
+                <Paper
+                  key={olb.id}
+                  elevation={0}
+                  onClick={() => {
+                    setSelectedBook({
+                      id: olb.id,
+                      title: olb.title,
+                      author: olb.author,
+                      coverUrl: olb.coverUrl || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+                      reads: olb.reads,
+                      votes: olb.votes,
+                      parts: olb.parts,
+                      rating: olb.rating,
+                      genre: 'Open Library Classic',
+                      tags: ['OpenLibrary', 'PublicDomain', 'SciFi'],
+                      synopsis: `Classic public domain speculative literature by ${olb.author}, cataloged in the Open Library and Internet Archive preservation repository. Published in ${olb.firstPublishYear || 'the 20th century'}.`,
+                      chapters: [
+                        {
+                          title: 'Chapter 1: The Archive Manuscript',
+                          content: `[Archived from Open Library and Project Gutenberg preservation network]\n\n${olb.title} by ${olb.author}.\n\nThe opening chapter of this historic speculative masterpiece has been loaded through the open archival network into XR-World's reader view.\n\n"The future is already here—it's just not evenly distributed."`,
+                        },
+                      ],
+                    });
+                  }}
+                  sx={{
+                    p: 1.5,
+                    borderRadius: '18px',
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    cursor: 'pointer',
+                    transition: 'all 0.25s ease',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    '&:hover': {
+                      transform: 'translateY(-3px)',
+                      borderColor: '#38bdf8',
+                    },
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: '100%',
+                      height: 180,
+                      borderRadius: '12px',
+                      background: olb.coverUrl
+                        ? `url(${olb.coverUrl}) center/cover no-repeat`
+                        : 'linear-gradient(135deg, #1e1b4b, #312e81)',
+                      boxShadow: '0 8px 20px rgba(0,0,0,0.6)',
+                      mb: 1.2,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {!olb.coverUrl && <Book01Icon size={32} color="#fff" />}
+                  </Box>
+
+                  <Typography
+                    variant="body2"
+                    fontWeight={800}
+                    sx={{
+                      color: '#fff',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      lineHeight: 1.3,
+                      mb: 0.5,
+                    }}
+                  >
+                    {olb.title}
+                  </Typography>
+
+                  <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.55)', noWrap: true, textOverflow: 'ellipsis' }}>
+                    {olb.author}
+                  </Typography>
+                </Paper>
+              ))}
+            </Box>
+          </Box>
+        </Box>
+      )}
+
+      {/* ── Story Synopsis / Details Dialog ─────────────────────────────────── */}
+      <Dialog
+        open={Boolean(selectedBook)}
+        onClose={() => setSelectedBook(null)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            background: 'linear-gradient(145deg, rgba(20, 20, 30, 0.96) 0%, rgba(10, 10, 18, 0.98) 100%)',
+            backdropFilter: 'blur(35px)',
+            border: '1px solid rgba(255, 69, 0, 0.3)',
+            borderRadius: '26px',
+            color: '#fff',
+            p: 2,
+          },
+        }}
+      >
+        {selectedBook && (
+          <>
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Chip label={selectedBook.genre} size="small" sx={{ background: '#ff4500', color: '#fff', fontWeight: 800 }} />
+              <IconButton onClick={() => setSelectedBook(null)} sx={{ color: '#fff' }}>
+                <Cancel01Icon size={18} />
+              </IconButton>
+            </DialogTitle>
+
+            <DialogContent>
+              <Box sx={{ display: 'flex', gap: 2.5, mb: 3 }}>
+                <Box
+                  sx={{
+                    width: 120,
+                    height: 170,
+                    borderRadius: '14px',
+                    background: `url(${selectedBook.coverUrl}) center/cover no-repeat`,
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+                    flexShrink: 0,
+                  }}
+                />
+                <Box>
+                  <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', mb: 0.5 }}>
+                    {selectedBook.title}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: '#c7d2fe', fontWeight: 600, mb: 1.5 }}>
+                    By {selectedBook.author}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                    <Typography variant="caption" sx={{ color: '#fff', fontWeight: 700 }}>
+                      👁️ {selectedBook.reads} Reads
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#ff8c00', fontWeight: 700 }}>
+                      ⭐ {selectedBook.votes} Votes
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#a5b4fc', fontWeight: 700 }}>
+                      📖 {selectedBook.parts} Parts
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+
+              <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)', lineHeight: 1.6, mb: 3 }}>
+                {selectedBook.synopsis}
+              </Typography>
+
+              {/* Chapters list */}
+              <Typography variant="subtitle2" fontWeight={800} sx={{ color: '#fff', mb: 1 }}>
+                Table of Contents:
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {(selectedBook.chapters || [{ title: 'Chapter 1' }]).map((ch, idx) => (
+                  <Paper
+                    key={idx}
+                    elevation={0}
+                    onClick={() => handleStartReading(selectedBook, idx)}
+                    sx={{
+                      p: 1.2,
+                      borderRadius: '12px',
+                      background: 'rgba(255, 255, 255, 0.04)',
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      '&:hover': { background: 'rgba(255, 69, 0, 0.15)', borderColor: '#ff4500' },
+                    }}
+                  >
+                    <Typography variant="body2" fontWeight={600} sx={{ color: '#fff' }}>
+                      {ch.title}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#ff8c00', fontWeight: 700 }}>
+                      Read ➔
+                    </Typography>
+                  </Paper>
+                ))}
+              </Box>
+            </DialogContent>
+
+            <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
+              <Button
+                startIcon={<BookmarkIcon size={16} />}
+                onClick={() => toggleLibrary(selectedBook.id)}
+                sx={{ color: '#ff8c00', textTransform: 'none', fontWeight: 700 }}
+              >
+                {libraryIds.includes(selectedBook.id) ? 'In Library' : 'Add to Library'}
+              </Button>
+
+              <Button
+                variant="contained"
+                onClick={() => handleStartReading(selectedBook, 0)}
+                sx={{
+                  background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                  borderRadius: '24px',
+                  fontWeight: 800,
+                  px: 3,
+                }}
+              >
+                Start Reading
               </Button>
             </DialogActions>
           </>
         )}
       </Dialog>
 
-      {/* ── Submit Chronicle Modal ─────────────────────────────────────────── */}
+      {/* ── Wattpad "Write Story" Modal ──────────────────────────────────────── */}
       <Dialog
-        open={submitOpen}
-        onClose={() => setSubmitOpen(false)}
+        open={writeOpen}
+        onClose={() => setWriteOpen(false)}
         maxWidth="sm"
         fullWidth
         PaperProps={{
           sx: {
-            background: 'linear-gradient(145deg, rgba(20, 20, 32, 0.96) 0%, rgba(10, 10, 18, 0.98) 100%)',
+            background: 'linear-gradient(145deg, rgba(20, 20, 30, 0.96) 0%, rgba(10, 10, 18, 0.98) 100%)',
             backdropFilter: 'blur(35px)',
-            border: '1px solid rgba(255, 255, 255, 0.16)',
+            border: '1px solid rgba(255, 69, 0, 0.3)',
             borderRadius: '26px',
             color: '#fff',
             p: 2,
@@ -656,17 +1201,17 @@ export default function ReadTab() {
       >
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6" fontWeight={800}>
-            Submit Chronicle to XR Codex
+            Publish on XR Wattpad
           </Typography>
-          <IconButton onClick={() => setSubmitOpen(false)} sx={{ color: '#fff' }}>
+          <IconButton onClick={() => setWriteOpen(false)} sx={{ color: '#fff' }}>
             <Cancel01Icon size={18} />
           </IconButton>
         </DialogTitle>
 
-        <form onSubmit={handleCreateArticle}>
+        <form onSubmit={handleCreateNovel}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField
-              label="Chronicle Title"
+              label="Novel Title"
               fullWidth
               size="small"
               value={newTitle}
@@ -676,51 +1221,63 @@ export default function ReadTab() {
             />
 
             <TextField
-              label="Brief Excerpt / Hook"
+              label="Cover Image URL (Optional)"
               fullWidth
               size="small"
-              value={newExcerpt}
-              onChange={(e) => setNewExcerpt(e.target.value)}
+              value={newCover}
+              onChange={(e) => setNewCover(e.target.value)}
+              placeholder="https://..."
               sx={{ '& .MuiOutlinedInput-root': { color: '#fff', borderRadius: 2 } }}
             />
 
             <TextField
-              label="Tags (comma separated e.g. Cyberpunk, Lore, AI)"
+              label="Story Synopsis / Hook"
               fullWidth
+              multiline
+              rows={2}
               size="small"
-              value={newTags}
-              onChange={(e) => setNewTags(e.target.value)}
+              value={newSynopsis}
+              onChange={(e) => setNewSynopsis(e.target.value)}
               sx={{ '& .MuiOutlinedInput-root': { color: '#fff', borderRadius: 2 } }}
             />
 
             <TextField
-              label="Article Markdown Content"
+              label="First Part Title (e.g. Chapter 1: The Spark)"
+              fullWidth
+              size="small"
+              value={newChapterTitle}
+              onChange={(e) => setNewChapterTitle(e.target.value)}
+              sx={{ '& .MuiOutlinedInput-root': { color: '#fff', borderRadius: 2 } }}
+            />
+
+            <TextField
+              label="Chapter Content"
               fullWidth
               multiline
               rows={8}
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
+              value={newChapterContent}
+              onChange={(e) => setNewChapterContent(e.target.value)}
               required
-              placeholder="Write your chronicle, lore chapter, or developer log here..."
+              placeholder="Start drafting your novel here..."
               sx={{ '& .MuiOutlinedInput-root': { color: '#fff', borderRadius: 2 } }}
             />
           </DialogContent>
 
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => setSubmitOpen(false)} sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+            <Button onClick={() => setWriteOpen(false)} sx={{ color: 'rgba(255,255,255,0.6)' }}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="contained"
               sx={{
-                background: 'linear-gradient(135deg, #0284c7, #6366f1)',
-                borderRadius: 2,
-                fontWeight: 700,
+                background: 'linear-gradient(135deg, #ff4500, #ff8c00)',
+                borderRadius: '24px',
+                fontWeight: 800,
                 px: 3,
               }}
             >
-              Publish to Codex
+              Publish Novel
             </Button>
           </DialogActions>
         </form>
