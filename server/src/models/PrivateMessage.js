@@ -4,6 +4,7 @@ const privateMessageSchema = new mongoose.Schema(
   {
     from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     to: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    content: { type: String, required: true, maxlength: 5000 },
     content: {
       type: String,
       default: '',

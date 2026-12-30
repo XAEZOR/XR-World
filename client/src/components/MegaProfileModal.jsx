@@ -52,6 +52,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
 
   if (!user) return null;
 
+  const isSelf = !targetUser || (targetUser._id || targetUser.userId) === user._id;
   const targetIdStr = targetUser ? String(targetUser._id || targetUser.userId || targetUser.id || '') : '';
   const myIdStr = String(user._id || user.id || '');
   const isSelf = !targetUser || (targetIdStr !== '' && targetIdStr === myIdStr);
@@ -67,6 +68,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
       setDeleteConfirm(false);
       return;
     }
+    if (!isSelf && targetUser) {
     if (isSelf) {
       setLoadedProfile(null);
       setLoadingProfile(false);
@@ -87,6 +89,7 @@ export default function MegaProfileModal({ open, onClose, targetUser }) {
         setFriendStatus(0);
       }).finally(() => setLoadingProfile(false));
     }
+  }, [open, targetUser]);
   }, [open, targetUser, isSelf]);
 
   const handleUpload = async (file, type) => {

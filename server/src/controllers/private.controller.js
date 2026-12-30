@@ -55,6 +55,7 @@ export const getConversation = async (req, res) => {
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(Number(limit))
+    .populate('from to', 'username avatar');
     .populate('from to', 'username avatar rank')
     .populate('fileId', 'url fileName mimeType');
 
@@ -72,17 +73,23 @@ export const getConversation = async (req, res) => {
 
 export const sendMessage = async (req, res) => {
   try {
+    const { content } = req.body;
     const { content, fileId, hasFile } = req.body;
     const targetUserId = req.params.userId;
+
+    // Allow all authenticated users to DM (friendship is social, not a gate)
+    // Admins/Mods can always message anyone
 
     const pm = await PrivateMessage.create({
       from: req.user._id,
       to: targetUserId,
+      content,
       content: content || '',
       hasFile: Boolean(hasFile || fileId),
       fileId: fileId || null,
     });
 
+    const populated = await PrivateMessage.findById(pm._id).populate('from to', 'username avatar');
     const populated = await PrivateMessage.findById(pm._id)
       .populate('from to', 'username avatar rank')
       .populate('fileId', 'url fileName mimeType');
@@ -94,6 +101,7 @@ export const sendMessage = async (req, res) => {
       import('../config/socket.js').then(({ getUserSocketIds }) => {
          const sids = getUserSocketIds(targetUserId);
          for (const sid of sids) {
+            io.to(sid).emit('new_private', populated);
             io.to(sid).emit('new_private', { message: populated });
          }
       });
@@ -124,8 +132,10 @@ export const uploadPrivateImage = async (req, res) => {
       mimeType: req.file.mimetype,
       size: req.file.size,
       zone: 'private',
+      url: `/uploads/${req.file.filename}`
       url: url,
     });
+    res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName });
     res.json({ uploadId: uploadDoc._id, fileName: uploadDoc.fileName, url: url });
   } catch (err) {
     res.status(500).json({ error: err.message });
